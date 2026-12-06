@@ -131,6 +131,26 @@ dialog::backdrop,.backdrop { background:color-mix(in srgb,var(--color-brand) 48%
 .toast,.error-box { padding:10px 14px; background:var(--color-surface); border:1px solid var(--color-line); border-radius:6px; }
 .toast { position:fixed; bottom:20px; right:20px; z-index:6; }
 .error-box { color:var(--color-status-urgent); margin-bottom:14px; }
+.intake-layout { display:grid; grid-template-columns:minmax(0, 1.6fr) minmax(260px, 1fr); gap:20px; align-items:start; }
+.intake-fields { display:grid; gap:20px; padding:20px; min-width:0; }
+.intake-fields label { display:block; font-size:13px; font-weight:600; }
+.intake-fields label small { display:inline; font-weight:400; }
+.intake-fields input,.intake-fields textarea { display:block; width:100%; padding:9px 12px; margin-top:6px; border:1px solid var(--color-line); border-radius:6px; background:var(--color-surface); font-weight:400; }
+.intake-fields textarea { resize:vertical; }
+.intake-fields input[type=file] { padding:10px; border-style:dashed; margin-bottom:4px; }
+.intake-fields input::file-selector-button { margin-right:10px; font-weight:600; cursor:pointer; }
+.intake-footer { border-top:1px solid var(--color-line); display:flex; justify-content:flex-end; align-items:center; gap:12px; padding:14px 20px; }
+.intake-footer p,.intake-fields [role=alert] { color:var(--color-status-urgent); }
+.photo-preview,.evidence-item { margin-top:12px; }
+.photo-preview img,.evidence-item img { max-width:100%; max-height:240px; object-fit:contain; border-radius:6px; margin:8px 0; }
+.preview-empty { display:grid; gap:12px; padding:20px; color:var(--color-muted); }
+.triage-preview dt:not(:first-child) { border-top:1px solid var(--color-line); margin-top:12px; padding-top:12px; }
+.triage-preview dd { overflow-wrap:anywhere; }
+.evidence-item button,.evidence-item a { margin:5px 0; }
+.evidence-text { padding:12px; background:var(--color-subtle); white-space:pre-wrap; overflow-wrap:anywhere; font-size:12px; }
+.timeline .audit-status { color:var(--color-brand); font-weight:600; }
+.queue-team { max-width:180px; font-size:12px; }
+@media(max-width:850px) { .intake-layout { grid-template-columns:1fr; } }
 @media(max-width:1279px) { .inspecting { display:block; } .inspecting .queue { display:none; } }
 @media(max-width:899px) {
   .sidebar { display:none; } .sidebar.open { display:flex; } .workarea { margin-left:0; }

@@ -5,6 +5,7 @@ import { useApp } from './context/AppContext'
 import { Sidebar } from './components/Sidebar'
 import { TopBar } from './components/TopBar'
 import { ComplaintInspector, dateLabel, Timeline } from './components/ComplaintInspector'
+import { SubmitComplaint } from './pages/citizen/SubmitComplaint'
 
 const statusNames = ['Submitted','Under Review','Assigned','In Progress','Resolution Submitted','Resolved','Rejected','Needs More Information']
 const pageNames = { '/': 'Overview', '/queue': 'Complaint queue', '/activity': 'Activity log', '/organizations': 'Organizations' }
@@ -24,17 +25,20 @@ function Metrics({ records }) {
 }
 
 function Queue({ overview, records, selected, choose }) {
+  const { profile, data } = useApp()
+  const requester = profile.role === 'citizen'
+  const department = c => data.organizations.find(org => org.id === c.assigned_organization_id)?.name || 'Awaiting assignment'
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState('')
-  const list = records.filter(c => (!status || status === c.status) && [c.title,c.reference_number,c.location_text].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
+  const list = records.filter(c => (!status || status === c.status) && [c.title,c.reference_number,c.location_text,department(c)].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
   return <section className="panel queue"><div className="panel-heading"><h2><ClipboardList size={18}/>{overview ? 'Complaint queue' : 'Complaints'} <span className="count">{list.length}</span></h2>
-    {overview && <Link className="text-link" to="/queue">Full queue <ArrowRight size={14}/></Link>}</div>
+    {requester ? <Link className="text-link" to="/submit">Submit complaint <ArrowRight size={14}/></Link> : overview && <Link className="text-link" to="/queue">Full queue <ArrowRight size={14}/></Link>}</div>
     <div className="filters"><label className="search"><Search size={16}/><input aria-label="Search complaints" placeholder="Search complaints…" value={query} onChange={e => setQuery(e.target.value)}/></label>
       <label className="select-box"><SlidersHorizontal size={15}/><select aria-label="Filter by status" value={status} onChange={e => setStatus(e.target.value)}><option value="">All statuses</option>{statusNames.map(s => <option key={s}>{s}</option>)}</select></label></div>
-    <div className="table-scroll"><table><thead><tr><th>Reference</th><th>Complaint</th><th>Priority</th><th>Status</th><th aria-label="Open complaint"/></tr></thead>
+    <div className="table-scroll"><table><thead><tr><th>Reference</th><th>Complaint</th><th>Priority</th><th>Status</th>{requester && <th>Assigned department</th>}<th aria-label="Open complaint"/></tr></thead>
       <tbody>{list.map(c => <tr key={c.id} className={selected === c.id ? 'selected' : ''} onClick={() => choose(c.id)}>
         <td className="reference">{c.reference_number}</td><td><button className="record-title" onClick={e => { e.stopPropagation(); choose(c.id) }}>{c.title}</button><small>{c.location_text}</small></td>
-        <td><span className={'priority ' + c.priority.toLowerCase()}><i/>{c.priority}</span></td><td><Badge status={c.status}/></td><td><ChevronRight size={14}/></td>
+        <td><span className={'priority ' + c.priority.toLowerCase()}><i/>{c.priority}</span></td><td><Badge status={c.status}/></td>{requester && <td className="queue-team">{department(c)}</td>}<td><ChevronRight size={14}/></td>
       </tr>)}</tbody></table></div>
     {!list.length && <p className="empty">No complaints match this view. {Boolean(status || query) && <button onClick={() => { setQuery(''); setStatus('') }}>Clear filters</button>}</p>}
     <footer className="table-footer">{list.length} of {records.length} complaints<span>Latest update first</span></footer>
@@ -54,7 +58,8 @@ function Workspace() {
   }, [])
   const records = [...data.complaints].sort((a,b) => Date.parse(b.updated_at) - Date.parse(a.updated_at))
   const selected = records.find(c => c.id === params.get('record'))
-  const title = pageNames[pathname]
+  const citizenPages = { '/queue': 'My complaints', '/submit': 'Submit complaint' }
+  const title = (profile.role === 'citizen' && citizenPages[pathname]) || pageNames[pathname]
   if (!title || (pathname === '/organizations' && profile.role !== 'admin')) return <Navigate to="/" replace/>
   const overview = pathname === '/'
   const latest = [...data.complaint_updates].sort((a,b) => Date.parse(b.created_at) - Date.parse(a.created_at))
@@ -67,6 +72,7 @@ function Workspace() {
       {error && <div role="alert" className="error-box">{error} <button onClick={reload}>Retry connection</button></div>}
       {mode === 'loading' ? <div role="status" className="panel empty">Loading workspace…</div> : mode !== 'error' && <>
         {overview && <Metrics records={records}/>}
+        {pathname === '/submit' && <SubmitComplaint/>}
         {(overview || pathname === '/queue') && <div className={'queue-layout' + (selected ? ' inspecting' : '')}>
           <Queue overview={overview} records={records} selected={selected?.id} choose={id => setParams({record:id})}/>
           {selected && <ComplaintInspector key={selected.id} record={selected} close={() => setParams({})}/>}

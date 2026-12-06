@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom'
-import { Activity, Building2, ChevronRight, ClipboardList, Layers3, LayoutDashboard, Network, X } from 'lucide-react'
+import { Activity, Building2, ChevronRight, ClipboardList, Layers3, LayoutDashboard, Network, SquarePen, X } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 
 export const roleLabels = { admin: 'Operations Admin', citizen: 'Citizen/Requester', organization: 'Field Organization' }
@@ -7,6 +7,7 @@ export function Sidebar({ open, close }) {
   const { profile } = useApp()
   const links = [['/', LayoutDashboard, 'Overview'], ['/queue', ClipboardList, profile.role === 'citizen' ? 'My complaints' : profile.role === 'organization' ? 'Assigned complaints' : 'Complaint queue'], ['/activity', Activity, 'Activity log']]
   if (profile.role === 'admin') links.push(['/organizations', Network, 'Organizations'])
+  if (profile.role === 'citizen') links.splice(1, 0, ['/submit', SquarePen, 'Submit complaint'])
   return <>
     {open && <button className="backdrop" aria-label="Close navigation" onClick={close} />}
     <aside className={'sidebar' + (open ? ' open' : '')}>

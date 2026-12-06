@@ -25,6 +25,8 @@ export function TopBar({ title, openNav, clearSelection }) {
         {Object.entries(roleLabels).map(([value, name]) => <option key={value} value={value}>{name}</option>)}</select></label>
       {profile.role === 'organization' && <select aria-label="Organization account" disabled={busy} value={profile.id} onChange={e => choose(e.target.value)}>
         {profiles.filter(p => p.role === 'organization').map(p => <option key={p.id} value={p.id}>{data.organizations.find(org => org.id === p.organization_id)?.name || p.full_name}</option>)}</select>}
+      {profile.role === 'citizen' && <select aria-label="Requester account" disabled={busy} value={profile.id} onChange={e => choose(e.target.value)}>
+        {profiles.filter(p => p.role === 'citizen').map(p => <option key={p.id} value={p.id}>{p.full_name}</option>)}</select>}
       <button className="reset" aria-label="Reset Demo Data" disabled={busy || !['live','local'].includes(mode)} onClick={() => dialog.current.showModal()}><RotateCcw size={15}/><span>Reset Demo Data</span></button>
     </div>
     <dialog ref={dialog} aria-labelledby="reset-title" onCancel={e => { if (busy) e.preventDefault() }}>

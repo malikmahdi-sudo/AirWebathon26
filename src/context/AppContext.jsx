@@ -1,6 +1,8 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { createDemoData, defaultProfileId, demoProfiles, scopeData } from '../data/seedData'
 import { demoRpc, fallbackReason, isSupabaseConfigured } from '../lib/supabase'
+import { aiTriage } from '../utils/aiTriage'
+import { appendSubmission } from '../utils/citizenIntake'
 
 const AppContext = createContext(null)
 const datasetKey = 'resolveai.demo.v1'
@@ -96,6 +98,9 @@ export function AppProvider({ children }) {
         else save()
       }
     } catch (failure) {
+      if (name === 'submit' && failure.code === 'PGRST202') {
+        throw new Error('Citizen intake is pending setup in Supabase. Your draft is still here.')
+      }
       const reason = mode === 'live' && fallbackReason(failure)
       if (reason) setSnapshot({ actor: profile.id, mode: 'local', data: scopeData(readLocal(), profile), reason })
       const message = reason ? (committed ? 'Saved in Supabase. Refresh when connected to see the result.' :
@@ -122,8 +127,18 @@ export function AppProvider({ children }) {
     })
   }
   const resetDemoData = () => mutate('reset', {}, createDemoData)
+  async function submitComplaint(id, fields) {
+    if (profile.role !== 'citizen') throw new Error('Select a requester account to submit a complaint.')
+    const draft = { title: fields.title.trim(), description: fields.description.trim(),
+      location: fields.location.trim(), photo: fields.photo || null }
+    if (!draft.title || !draft.description || !draft.location) throw new Error('Enter a title, description and location.')
+    draft.analysis = aiTriage(draft, data.organizations)
+    await mutate('submit', { actor_id: profile.id, request_id: id, draft },
+      next => appendSubmission(next, profile.id, id, draft))
+    return id
+  }
   return <AppContext.Provider value={{ data, profile, profiles: demoProfiles, mode, reason: current?.reason,
-    busy, error, switchProfile, addNote, resetDemoData, reload }}>{children}</AppContext.Provider>
+    busy, error, switchProfile, addNote, submitComplaint, resetDemoData, reload }}>{children}</AppContext.Provider>
 }
 
 export const useApp = () => useContext(AppContext)

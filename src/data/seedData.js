@@ -1,4 +1,5 @@
 import seed from './demo.json'
+import { approvedEvidence } from '../utils/citizenIntake'
 
 export const demoProfiles = seed.profiles
 export const defaultProfileId = demoProfiles.find(profile => profile.role === 'admin').id
@@ -16,6 +17,6 @@ export function scopeData(data, profile) {
     complaint_updates: data.complaint_updates.filter(row => ids.has(row.complaint_id)),
     complaint_evidence: data.complaint_evidence.filter(row => ids.has(row.complaint_id) &&
       (profile.role !== 'citizen' || row.evidence_type !== 'Resolution' ||
-       complaints.some(c => c.id === row.complaint_id && c.status === 'Resolved')))
+       complaints.some(c => c.id === row.complaint_id && approvedEvidence(row, c, data.complaint_updates, data.profiles))))
   }
 }
