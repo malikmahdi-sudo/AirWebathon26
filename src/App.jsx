@@ -2,6 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { Activity, ArrowRight, CheckCheck, ChevronRight, CircleCheck, CircleDot, ClipboardList, Database, HardDrive, Search, SlidersHorizontal, TriangleAlert, Wrench } from 'lucide-react'
 import { useApp } from './context/AppContext'
+import { useAccount } from './context/AccountContext'
+import { CitizenProfile, OrganizationProfile, OrganizationStats } from './pages/Profiles'
 import { Sidebar } from './components/Sidebar'
 import { TopBar } from './components/TopBar'
 import { ComplaintInspector, dateLabel, Timeline } from './components/ComplaintInspector'
@@ -64,8 +66,9 @@ function Workspace() {
     return () => window.removeEventListener('keydown', escape)
   }, [])
   const records = [...data.complaints].sort((a,b) => Date.parse(b.updated_at) - Date.parse(a.updated_at))
+  const history=profile.role==='organization' && pathname==='/activity'
   const verification = pathname === '/verification'
-  const queued = verification ? records.filter(c => c.status === 'Resolution Submitted') : records
+  const queued = verification ? records.filter(c => c.status === 'Resolution Submitted') : history ? records.filter(c=>['Resolution Submitted','Resolved'].includes(c.status)) : records
   const selected = queued.find(c => c.id === params.get('record'))
   const returnFocus = useRef(null)
   useLayoutEffect(() => {
@@ -75,11 +78,12 @@ function Workspace() {
     }
   }, [selected])
   const verified = verification && !selected && records.find(c => c.id === params.get('record') && ['Resolved','In Progress'].includes(c.status))
-  const citizenPages = { '/queue': 'My complaints', '/submit': 'Submit complaint' }
+  const citizenPages = { '/queue': 'My complaints', '/submit': 'Submit complaint', '/profile':'Citizen profile' }
   const admin = profile.role === 'admin'
   const adminPages = { '/queue':'All complaints', '/verification':'Resolution verification', '/analytics':'Analytics' }
   const fieldPages = { '/queue':'Assigned complaints', '/activity':'Work history', '/organization-profile':'Organization profile' }
   const team = data.organizations.find(o=>o.id===profile.organization_id)
+  const {account}=useAccount()
   const overview = pathname === '/portal/' + profile.role
   const title = overview ? 'Overview' : (admin && adminPages[pathname]) || (profile.role === 'citizen' && citizenPages[pathname]) || (profile.role === 'organization' && fieldPages[pathname]) || pageNames[pathname]
   if (!title || (pathname === '/organizations' && profile.role !== 'admin')) return <Navigate to={'/portal/'+profile.role} replace/>
@@ -89,15 +93,17 @@ function Workspace() {
     <div className="workarea"><TopBar title={title} openNav={() => setMenu(true)} clearSelection={role => navigate(overview || (role && role !== profile.role) ? '/portal/' + (role || profile.role) : pathname, { replace: true })}/>
       <main><div className="page-heading"><div><div className="eyebrow"><span/> NORTHGATE CAMPUS</div><h1>{overview ? (profile.role === 'admin' ? 'Operations overview' : profile.role === 'citizen' ? 'Requester overview' : 'Field overview') : title}</h1></div>
         <span className="source" title={reason || mode}>{mode === 'live' ? <Database size={14}/> : <HardDrive size={14}/>}
-          {({live:'Supabase demo', local:'Local demo', loading:'Connecting…', error:'Connection error'})[mode]}</span></div>
+          {({live:account?'Supabase account':'Supabase demo', local:account?'Browser-local account':'Sample workspace', cached:'Offline · read only',loading:'Connecting…', error:'Connection error'})[mode]}</span></div>
       {error && <div role="alert" className="error-box">{error} <button onClick={reload}>Retry connection</button></div>}
       {mode === 'loading' ? <div role="status" className="panel empty">Loading workspace…</div> : mode !== 'error' && <>
         {admin && (overview || pathname === '/analytics') && <AdminMetrics records={records}/>}
-        {overview && !admin && <Metrics records={records}/>}
+        {overview && profile.role==='citizen' && <Metrics records={records}/>}
+        {(overview || history) && profile.role==='organization' && <OrganizationStats records={records}/>}
+        {pathname==='/profile' && <CitizenProfile profile={profile} records={records}/>}
         {pathname === '/submit' && <SubmitComplaint/>}
-        {pathname === '/organization-profile' && team && <section className="panel"><div className="panel-heading"><h2>{team.name}</h2></div><div className="details"><p>{team.description}</p><dl><dt>Service category</dt><dd>{team.category}</dd><dt>Contact email</dt><dd>{team.contact_email}</dd><dt>Account</dt><dd>{profile.full_name}</dd><dt>Available for new assignments</dt><dd>{team.is_active ? 'Yes' : 'No'}</dd></dl></div></section>}
+        {pathname === '/organization-profile' && <OrganizationProfile team={team} profile={profile}/>}
         {verified && <p role="status" className="verification-result"><Link to={'/queue?record=' + verified.id}>{verified.reference_number}</Link> · {verified.status === 'Resolved' ? 'Resolution approved' : 'Returned for further work'}</p>}
-        {(overview || pathname === '/queue' || verification) && <div className={'queue-layout' + (selected ? ' inspecting' : '')}>
+        {(overview || pathname === '/queue' || verification || history) && <div className={'queue-layout' + (selected ? ' inspecting' : '')}>
           <Queue key={pathname} overview={overview} records={queued} verification={verification} selected={selected?.id} choose={id => setParams({record:id})}/>
           {selected && <ComplaintInspector key={selected.id} record={selected} close={() => {
             returnFocus.current = selected.id
@@ -105,9 +111,9 @@ function Workspace() {
           }}/>}
         </div>}
         {admin && ((overview && !selected) || pathname === '/analytics') && <Analytics records={records}/>}
-        {overview && !admin && !selected && <div className="overview-lower"><section className="panel"><div className="panel-heading"><h2><Activity size={18}/>Recent activity</h2><Link to="/activity" className="text-link">View log <ArrowRight size={14}/></Link></div><div className="details"><Timeline updates={latest.slice(0,3)} profiles={data.profiles}/>{!latest.length && <p>No activity yet.</p>}</div></section>
+        {overview && !admin && !selected && <div className="overview-lower"><section className="panel"><div className="panel-heading"><h2><Activity size={18}/>Recent activity</h2><Link to="/activity" className="text-link">{profile.role==='organization' ? 'Work history' : 'View log'} <ArrowRight size={14}/></Link></div><div className="details"><Timeline updates={latest.slice(0,3)} profiles={data.profiles}/>{!latest.length && <p>No activity yet.</p>}</div></section>
           <section className="panel"><div className="panel-heading"><h2><CircleDot size={18}/>Queue by priority</h2></div><div className="details bars">{['High','Medium','Low'].map(p => { const total = records.filter(c => c.priority === p).length; return <div key={p}><label>{p}<strong>{total}</strong></label><div className="bar"><div className={p.toLowerCase()} style={{width: (100*total/(records.length || 1))+'%'}}/></div></div> })}</div></section></div>}
-        {pathname === '/activity' && <section className="panel"><div className="panel-heading"><h2><CheckCheck size={18}/>Complaint history</h2></div><div className="details">{latest.length ? latest.map(row => <div className="event" key={row.id}><Link to={'/queue?record='+row.complaint_id} className="reference">{records.find(c => c.id === row.complaint_id)?.reference_number}</Link><div><strong>{row.remarks}</strong><small>{data.profiles.find(p => p.id === row.updated_by)?.full_name} · {dateLabel(row.created_at)}</small></div><Badge status={row.new_status}/></div>) : <p>No activity yet.</p>}</div></section>}
+        {pathname === '/activity' && !history && <section className="panel"><div className="panel-heading"><h2><CheckCheck size={18}/>Complaint history</h2></div><div className="details">{latest.length ? latest.map(row => <div className="event" key={row.id}><Link to={'/queue?record='+row.complaint_id} className="reference">{records.find(c => c.id === row.complaint_id)?.reference_number}</Link><div><strong>{row.remarks}</strong><small>{data.profiles.find(p => p.id === row.updated_by)?.full_name} · {dateLabel(row.created_at)}</small></div><Badge status={row.new_status}/></div>) : <p>No activity yet.</p>}</div></section>}
         {pathname === '/organizations' && <Organizations/>}
       </>}
       </main>

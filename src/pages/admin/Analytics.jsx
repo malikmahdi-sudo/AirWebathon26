@@ -1,4 +1,5 @@
-import { ClipboardList, TriangleAlert, ClipboardCheck, CircleCheck, ChartBar, Network, Layers3 } from 'lucide-react'
+import { useState } from 'react'
+import { ClipboardList, TriangleAlert, ClipboardCheck, CircleCheck, ChartBar, ChartColumn, Network, Layers3 } from 'lucide-react'
 import { useApp } from '../../context/AppContext'
 import { isActiveComplaint } from '../../utils/adminWorkflow'
 
@@ -18,6 +19,39 @@ function Breakdown({ title, icon: Icon, rows, total }) {
     <dl className="details">{rows.map(([label, count, tone]) => <div key={label}><dt>{label}</dt><dd>{count}</dd>
       <div className="bar" aria-hidden="true"><div className={tone} style={{ width: (100 * count / (total || 1)) + '%' }}/></div></div>)}</dl></section>
 }
+// Reports received per day over the last 14 days of activity. Single series, so no legend;
+// the title names it. Hover or focus a column for its exact count; a table backs the chart.
+function TrendChart({ records }) {
+  const [hover, setHover] = useState(null)
+  const latest = records.reduce((max, c) => Math.max(max, Date.parse(c.created_at)), Date.now())
+  const end = new Date(new Date(latest).toISOString().slice(0, 10) + 'T00:00:00Z')
+  const days = Array.from({ length: 14 }, (_, i) => new Date(end.getTime() - (13 - i) * 864e5).toISOString().slice(0, 10))
+  const counts = days.map(day => records.filter(c => c.created_at.slice(0, 10) === day).length)
+  const top = Math.max(2, ...counts)
+  const W = 1100, H = 200, left = 28, bottom = 22, plot = H - bottom - 8, step = (W - left) / days.length, bar = Math.min(32, step - 8)
+  const y = n => 8 + plot - (n / top) * plot
+  const label = day => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(day))
+  const ticks = [0, Math.ceil(top / 2), top]
+  return <section className="panel trend-chart"><div className="panel-heading"><h2><ChartColumn size={17}/>Reports received per day</h2>
+    <small>Last 14 days · {counts.reduce((a, b) => a + b, 0)} reports</small></div>
+    <div className="chart-wrap">
+      <svg viewBox={'0 0 ' + W + ' ' + H} role="img" aria-label="Column chart of reports received per day over the last 14 days">
+        {ticks.map(t => <g key={t}><line x1={left} x2={W} y1={y(t)} y2={y(t)} className="grid"/><text x={left - 6} y={y(t) + 4} textAnchor="end" className="axis">{t}</text></g>)}
+        {days.map((day, i) => { const x = left + i * step + (step - bar) / 2, h = Math.max(0, y(0) - y(counts[i]))
+          return <g key={day} tabIndex={0} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)} onFocus={() => setHover(i)} onBlur={() => setHover(null)}>
+            <rect x={left + i * step} y={8} width={step} height={plot} className="hit"/>
+            {h > 0 && <path className={'column' + (hover === i ? ' active' : '')} d={`M${x},${y(0)} V${y(0) - h + 4} q0,-4 4,-4 h${bar - 8} q4,0 4,4 V${y(0)} Z`}/>}
+            {(i % 2 === 1 || i === days.length - 1) && <text x={x + bar / 2} y={H - 6} textAnchor="middle" className="axis">{label(day)}</text>}
+          </g> })}
+        <line x1={left} x2={W} y1={y(0)} y2={y(0)} className="baseline"/>
+      </svg>
+      {hover !== null && <div className="chart-tip" role="status" style={{ left: ((left + hover * step + step / 2) / W * 100) + '%' }}><strong>{counts[hover]}</strong> {counts[hover] === 1 ? 'report' : 'reports'}<small>{label(days[hover])}</small></div>}
+    </div>
+    <details className="chart-table"><summary>Show as table</summary><table><thead><tr><th>Date</th><th>Reports</th></tr></thead>
+      <tbody>{days.map((d, i) => <tr key={d}><td>{d}</td><td>{counts[i]}</td></tr>)}</tbody></table></details>
+  </section>
+}
+
 export function Analytics({ records }) {
   const { data } = useApp()
   const active = records.filter(isActiveComplaint)
@@ -26,7 +60,16 @@ export function Analytics({ records }) {
   const byPriority = ['High','Medium','Low'].map(label => [label,records.filter(c => c.priority === label).length,label.toLowerCase()])
   const workload = data.organizations.map(org => [org.name,active.filter(c => c.assigned_organization_id === org.id).length,'progress'])
   workload.push(['Unassigned',active.filter(c => !c.assigned_organization_id).length,'neutral'])
-  return <div className="analytics-grid"><Breakdown title="Complaints by category" icon={Layers3} rows={byCategory} total={records.length}/>
+  const recurring=byCategory.filter(row=>row[1]>1).sort((a,b)=>b[1]-a[1])
+  const waiting=active.filter(c=>['Submitted','Under Review','Needs More Information','Resolution Submitted'].includes(c.status)).sort((a,b)=>Date.parse(a.updated_at)-Date.parse(b.updated_at))
+  const teams=workload.slice(0,-1).filter(([name,count])=>count || data.organizations.some(o=>o.name===name && o.is_active)).sort((a,b)=>b[1]-a[1])
+  const high=teams[0], low=teams.at(-1)
+  return <><section className="panel insights"><div className="panel-heading"><h2><ChartBar size={17}/>AI administrative insights</h2></div><dl className="details">
+    <dt>Recurring issues</dt><dd>{recurring.length ? recurring.filter(r=>r[1]===recurring[0][1]).map(([name,count])=>name+' ('+count+')').join(', ')+' lead the complaint history.' : 'No category has more than one report.'}</dd>
+    <dt>Review bottleneck</dt><dd>{waiting.length ? waiting.length+' awaiting review or a reply. The longest waiting since its last update is '+waiting[0].reference_number+' ('+waiting[0].status+').' : 'No complaints are waiting for a review or a reply.'}</dd>
+    <dt>Workload balance</dt><dd>{!high ? 'No departments have a workload to compare.' : high[1]===low[1] ? 'Registered teams have an even open workload.' : high[0]+' has '+high[1]+' open compared with '+low[1]+' at '+low[0]+'.'}</dd></dl></section>
+    <TrendChart records={records}/>
+    <div className="analytics-grid"><Breakdown title="Complaints by category" icon={Layers3} rows={byCategory} total={records.length}/>
     <Breakdown title="Complaints by priority" icon={ChartBar} rows={byPriority} total={records.length}/>
-    <Breakdown title="Open workload by department" icon={Network} rows={workload} total={active.length}/></div>
+    <Breakdown title="Open workload by department" icon={Network} rows={workload} total={active.length}/></div></>
 }

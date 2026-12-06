@@ -39,10 +39,11 @@ export function ReviewPanel({ record }) {
       <label>Confirmed priority<select value={priority} onChange={e=>setPriority(e.target.value)}>{priorities.map(v=><option key={v}>{v}</option>)}</select></label>
       <label>Reviewed summary<textarea value={summary} maxLength={240} rows={3} onChange={e=>setSummary(e.target.value)}/></label>
       <label>{assigned ? 'New department':'Responsible department'}<select value={team} onChange={e=>setTeam(e.target.value)}><option value="">Choose an active department</option>{activeTeams.map(o=><option key={o.id} value={o.id}>{o.name}</option>)}</select></label></>}
-      <label>Decision remarks<textarea rows={2} maxLength={1000} value={remarks} onChange={e=>setRemarks(e.target.value)} placeholder={verify ? 'Explain your verification decision' : 'Required for rejection or information requests'}/></label>
+      <label>Decision remarks<textarea rows={2} maxLength={1000} value={remarks} onChange={e=>setRemarks(e.target.value)} placeholder={verify ? 'Explain your verification decision' : 'Required for rejection, reopening or information requests'}/></label>
       <div className="review-actions">{verify ? <><button className="primary" disabled={!remarks.trim()} onClick={()=>decide('approve')}>Approve resolution</button>
         <button disabled={!remarks.trim()} onClick={()=>decide('return')}>Reject evidence</button></> :
       <><button className="primary" disabled={!activeTeams.some(o=>o.id===team) || !summary.trim()} onClick={()=>decide('assign')}>{assigned?'Reassign department':'Assign department'}</button>
+      {assigned && <button disabled={!remarks.trim()} onClick={()=>decide('reopen')}>Reopen for reassignment</button>}
       {!assigned && <><button disabled={!summary.trim()} onClick={()=>decide('triage')}>Confirm triage</button>
         <button disabled={!remarks.trim()} onClick={()=>decide('request_info')}>Request more information</button>
         <button disabled={!remarks.trim()} onClick={()=>decide('reject')}>Reject complaint</button></>}</>}</div>

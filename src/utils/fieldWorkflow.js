@@ -1,3 +1,4 @@
+import { isEvidencePhoto } from '../lib/storage'
 export function applyFieldUpdate(data, profile, args) {
   const record = data.complaints.find(item => item.id === args.record_id)
   if (!record || profile.role !== 'organization' || record.assigned_organization_id !== profile.organization_id)
@@ -10,7 +11,7 @@ export function applyFieldUpdate(data, profile, args) {
   const remarks = start ? 'Field team started work.' : args.remarks.trim()
   if (!remarks || remarks.length > 1000) throw new Error('Enter details of up to 1000 characters.')
   if (submit && !args.photo) throw new Error('Attach a resolution photo.')
-  if (args.photo && (start || args.photo.length > 700000 || !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(args.photo)))
+  if (args.photo && (start || !isEvidencePhoto(args.photo)))
     throw new Error('Invalid evidence photo.')
   const status = submit ? 'Resolution Submitted' : 'In Progress'
   const stamp = new Date(Math.max(Date.now(), Date.parse(record.updated_at) + 1)).toISOString()

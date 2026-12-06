@@ -1,5 +1,5 @@
 import { Link, NavLink } from 'react-router-dom'
-import { Activity, Building2, ChevronRight, ClipboardList, ClipboardCheck, ChartBar, Layers3, LayoutDashboard, Network, SquarePen, X } from 'lucide-react'
+import { Activity, Building2, ChevronRight, ClipboardList, ClipboardCheck, ChartBar, Layers3, LayoutDashboard, Network, SquarePen, UserRound, X } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 
 export const roleLabels = { admin: 'Operations Admin', citizen: 'Citizen/Requester', organization: 'Field Organization' }
@@ -12,6 +12,7 @@ export function Sidebar({ open, close }) {
     links.push(['/organizations', Network, 'Organizations'])
   }
   if (profile.role === 'citizen') links.splice(1, 0, ['/submit', SquarePen, 'Submit complaint'])
+  if (profile.role === 'citizen') links.push(['/profile', UserRound, 'Citizen profile'])
   if (profile.role === 'organization') {
     links[2][2] = 'Work history'
     links.push(['/organization-profile', Building2, 'Organization profile'])

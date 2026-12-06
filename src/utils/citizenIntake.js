@@ -13,8 +13,8 @@ export function appendSubmission(data, actorId, id, draft) {
     title: draft.title, description: draft.description, location_text: draft.location,
     category: analysis.category, subcategory: analysis.subcategory, priority: analysis.priority,
     ai_summary: analysis.summary, ai_suggested_organization_id: organization?.id || null,
-    assigned_organization_id: null, status: 'Submitted', image_url: photo, latitude: null,
-    longitude: null, is_public: false, created_at: now, updated_at: now
+    assigned_organization_id: null, status: 'Submitted', image_url: photo, latitude: draft.latitude ?? null,
+    longitude: draft.longitude ?? null, is_public: false, created_at: now, updated_at: now
   })
   data.complaint_updates.push({ id: crypto.randomUUID(), complaint_id: id, updated_by: actorId,
     previous_status: null, new_status: 'Submitted', remarks: 'Report received for operations review.', created_at: now })
