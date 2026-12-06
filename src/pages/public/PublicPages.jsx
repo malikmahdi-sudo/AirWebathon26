@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, ArrowUpRight, Building2, ClipboardList, Globe2, Layers3, Wrench } from 'lucide-react'
 import { demoRpc, fallbackReason, isSupabaseConfigured } from '../../lib/supabase'
+import { readLocalBoard, boardKey } from '../../utils/publicIssues'
+import { StatusBadge } from '../../components/StatusBadge'
 
 const portals = [
   { role:'citizen', name:'Citizen / Requester', action:'Report a facility issue and track the repair.', icon:ClipboardList },
@@ -27,9 +29,6 @@ export function Landing() {
     </main></div>
 }
 
-const sample = [{category:'Electrical', generalized_location:'Academic buildings', priority:'Low', submission_date:'2026-12-01',
-  current_status:'Resolved', anonymized_summary:'A teaching-space lighting switch required repair.'}]
-
 export function CommunityIssues() {
   const [result,setResult] = useState({state:'loading',rows:[]})
   const [attempt,setAttempt] = useState(0)
@@ -38,18 +37,20 @@ export function CommunityIssues() {
     const controller = new AbortController()
     async function load() {
       setResult({state:'loading',rows:[]})
-      if (!isSupabaseConfigured) { setResult({state:'sample',rows:sample}); return }
+      if (!isSupabaseConfigured) { setResult({state:'sample',rows:readLocalBoard()}); return }
       try {
         const rows = await demoRpc('community_issues',{},controller.signal)
         if (!controller.signal.aborted) setResult({state:'live',rows})
       } catch (error) {
-        if (!controller.signal.aborted) setResult(fallbackReason(error) ? {state:'sample',rows:sample} : {state:'error',rows:[]})
+        if (!controller.signal.aborted) setResult(fallbackReason(error) ? {state:'sample',rows:readLocalBoard()} : {state:'error',rows:[]})
       }
     }
     load()
     const retry = ()=>setAttempt(a=>a+1)
     window.addEventListener('online',retry)
-    return ()=>{controller.abort();window.removeEventListener('online',retry)}
+    const changed=e=>{if(e.key===boardKey) retry()}
+    window.addEventListener('storage',changed)
+    return ()=>{controller.abort();window.removeEventListener('online',retry);window.removeEventListener('storage',changed)}
   },[attempt])
   const rows = result.rows.filter(row=>!status || row.current_status === status)
   return <div className="public-site"><PublicHeader/><main className="public-main board-main">
@@ -57,10 +58,10 @@ export function CommunityIssues() {
     <p className="board-intro">Published facility reports and their current repair status.</p>
     <section className="panel public-board"><div className="panel-heading"><h2>Public issues board</h2>
     <select aria-label="Filter public issues by status" value={status} onChange={e=>setStatus(e.target.value)}><option value="">All statuses</option>{[...new Set(result.rows.map(r=>r.current_status))].map(s=><option key={s}>{s}</option>)}</select></div>
-    {result.state==='sample' && <p className="board-notice">Showing sample data. <button onClick={()=>setAttempt(a=>a+1)}>Retry live board</button></p>}
+    {result.state==='sample' && <p className="board-notice">Showing the browser-local demo. {isSupabaseConfigured && <button onClick={()=>setAttempt(a=>a+1)}>Retry live board</button>}</p>}
     {result.state==='error' ? <p role="alert" className="empty">The public board could not be loaded. <button onClick={()=>setAttempt(a=>a+1)}>Retry</button></p> :
     result.state==='loading' ? <p className="empty" role="status">Loading public issues…</p> :
     rows.length ? <div className="table-scroll"><table><thead><tr>{['Anonymized summary','Category','Generalized location','Priority','Submission date','Current status'].map(label=><th key={label}>{label}</th>)}</tr></thead>
-    <tbody>{rows.map((row,i)=><tr key={i}><td data-label="Summary"><strong>{row.anonymized_summary}</strong></td><td data-label="Category">{row.category}</td><td data-label="Location">{row.generalized_location}</td><td data-label="Priority">{row.priority}</td><td data-label="Submitted"><time>{row.submission_date.slice(0,10)}</time></td><td data-label="Status"><span className={'badge '+(row.current_status==='Resolved'?'resolved':'neutral')}><i/>{row.current_status}</span></td></tr>)}</tbody></table></div> :
+    <tbody>{rows.map((row,i)=><tr key={i}><td data-label="Summary"><strong>{row.anonymized_summary}</strong></td><td data-label="Category">{row.category}</td><td data-label="Location">{row.generalized_location}</td><td data-label="Priority">{row.priority}</td><td data-label="Submitted"><time>{row.submission_date.slice(0,10)}</time></td><td data-label="Status"><StatusBadge status={row.current_status}/></td></tr>)}</tbody></table></div> :
     <p className="empty">No published issues match this view.</p>}</section></main></div>
 }

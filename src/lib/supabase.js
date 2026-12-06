@@ -1,5 +1,5 @@
 const { VITE_SUPABASE_URL: url, VITE_SUPABASE_ANON_KEY: key } = import.meta.env
-export const isSupabaseConfigured = Boolean(url && key && URL.canParse(url) && /^https?:/.test(url))
+export const isSupabaseConfigured = import.meta.env.MODE !== 'rehearsal' && Boolean(url && key && URL.canParse(url) && /^https?:/.test(url))
 let client
 
 export async function demoRpc(name, args = {}, signal) {

@@ -94,6 +94,19 @@ tbody tr:hover,.selected { background:var(--color-canvas); }
 .record-title { text-align:left; justify-content:flex-start; padding:0; border:0; background:transparent; font-size:13px; font-weight:600; }
 .record-title:hover { background:transparent; text-decoration:underline; }
 .reference,time { @apply data-number; }
+.ref-link { padding:0; border:0; background:transparent; font:inherit; }
+.back-label { display:none; }
+fieldset,.workarea,.top-controls,.details { min-width:0; }
+.details,.record-title,.team,.event,.queue-team { overflow-wrap:anywhere; }
+.sidebar { overflow-y:auto; }
+@media(max-width:1279px) { .back-label { display:inline; } }
+@media(max-width:650px) {
+  .topbar button,.topbar select,.filters select,.inspector button,.public-header nav a,.record-title,.ref-link,.sidebar nav a { min-height:44px; }
+  .public-board .panel-heading,.intake-footer,.page-heading { flex-wrap:wrap; }
+  .intake-footer { justify-content:flex-start; }
+  .field-work input[type=file] { max-width:100%; }
+  .table-footer { flex-wrap:wrap; }
+}
 .reference { color:var(--color-muted); font-size:11px; white-space:nowrap; }
 .badge,.priority { display:inline-flex; align-items:center; gap:6px; font-size:11px; font-weight:600; white-space:nowrap; }
 .badge { padding:3px 7px; border-radius:5px; background:color-mix(in srgb,currentColor 7%,var(--color-surface)); border:1px solid color-mix(in srgb,currentColor 24%,var(--color-surface)); }

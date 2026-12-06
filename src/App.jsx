@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { Activity, ArrowRight, CheckCheck, ChevronRight, CircleCheck, CircleDot, ClipboardList, Database, HardDrive, Search, SlidersHorizontal, TriangleAlert, Wrench } from 'lucide-react'
 import { useApp } from './context/AppContext'
@@ -9,13 +9,10 @@ import { SubmitComplaint } from './pages/citizen/SubmitComplaint'
 import { AdminMetrics, Analytics } from './pages/admin/Analytics'
 import { Organizations } from './pages/admin/Organizations'
 import { priorities } from './utils/adminWorkflow'
+import { StatusBadge as Badge } from './components/StatusBadge'
 
 const statusNames = ['Submitted','Under Review','Assigned','In Progress','Resolution Submitted','Resolved','Rejected','Needs More Information']
 const pageNames = { '/queue': 'Complaint queue', '/activity': 'Activity log', '/organizations': 'Organizations' }
-function Badge({ status }) {
-  const tone = status === 'Resolved' ? 'resolved' : ['In Progress','Resolution Submitted'].includes(status) ? 'progress' : ['Rejected','Needs More Information'].includes(status) ? 'urgent' : 'neutral'
-  return <span className={'badge ' + tone}><i/>{status}</span>
-}
 
 function Metrics({ records }) {
   const metrics = [
@@ -47,7 +44,7 @@ function Queue({ overview, records, selected, choose, verification }) {
       <select aria-label="Filter by organization" value={org} onChange={e=>setOrg(e.target.value)}><option value="">All departments</option><option value="unassigned">Unassigned</option>{data.organizations.map(o=><option key={o.id} value={o.id}>{o.name}</option>)}</select></>}</div>
     <div className="table-scroll"><table><thead><tr><th>Reference</th><th>Complaint</th><th>Priority</th><th>Status</th>{(requester || admin) && <th>Assigned department</th>}<th aria-label="Open complaint"/></tr></thead>
       <tbody>{list.map(c => <tr key={c.id} className={selected === c.id ? 'selected' : ''} onClick={() => choose(c.id)}>
-        <td className="reference">{c.reference_number}</td><td><button className="record-title" onClick={e => { e.stopPropagation(); choose(c.id) }}>{c.title}</button><small>{c.location_text}</small></td>
+        <td className="reference"><button id={'ref-'+c.id} className="ref-link" onClick={e=>{e.stopPropagation();choose(c.id)}}>{c.reference_number}</button></td><td><button className="record-title" onClick={e => { e.stopPropagation(); choose(c.id) }}>{c.title}</button><small>{c.location_text}</small></td>
         <td><span className={'priority ' + c.priority.toLowerCase()}><i/>{c.priority}</span></td><td><Badge status={c.status}/></td>{(requester || admin) && <td className="queue-team">{department(c)}</td>}<td><ChevronRight size={14}/></td>
       </tr>)}</tbody></table></div>
     {!list.length && <p className="empty">{verification && !records.length ? 'No resolutions await verification.' : 'No complaints match this view.'} {Boolean(status || query || priority || org) && <button onClick={() => { setQuery(''); setStatus(''); setOrg(''); setPriority('') }}>Clear filters</button>}</p>}
@@ -70,6 +67,13 @@ function Workspace() {
   const verification = pathname === '/verification'
   const queued = verification ? records.filter(c => c.status === 'Resolution Submitted') : records
   const selected = queued.find(c => c.id === params.get('record'))
+  const returnFocus = useRef(null)
+  useLayoutEffect(() => {
+    if (!selected && returnFocus.current) {
+      document.getElementById('ref-'+returnFocus.current)?.focus()
+      returnFocus.current = null
+    }
+  }, [selected])
   const verified = verification && !selected && records.find(c => c.id === params.get('record') && ['Resolved','In Progress'].includes(c.status))
   const citizenPages = { '/queue': 'My complaints', '/submit': 'Submit complaint' }
   const admin = profile.role === 'admin'
@@ -95,7 +99,10 @@ function Workspace() {
         {verified && <p role="status" className="verification-result"><Link to={'/queue?record=' + verified.id}>{verified.reference_number}</Link> · {verified.status === 'Resolved' ? 'Resolution approved' : 'Returned for further work'}</p>}
         {(overview || pathname === '/queue' || verification) && <div className={'queue-layout' + (selected ? ' inspecting' : '')}>
           <Queue key={pathname} overview={overview} records={queued} verification={verification} selected={selected?.id} choose={id => setParams({record:id})}/>
-          {selected && <ComplaintInspector key={selected.id} record={selected} close={() => setParams({})}/>}
+          {selected && <ComplaintInspector key={selected.id} record={selected} close={() => {
+            returnFocus.current = selected.id
+            setParams({})
+          }}/>}
         </div>}
         {admin && ((overview && !selected) || pathname === '/analytics') && <Analytics records={records}/>}
         {overview && !admin && !selected && <div className="overview-lower"><section className="panel"><div className="panel-heading"><h2><Activity size={18}/>Recent activity</h2><Link to="/activity" className="text-link">View log <ArrowRight size={14}/></Link></div><div className="details"><Timeline updates={latest.slice(0,3)} profiles={data.profiles}/>{!latest.length && <p>No activity yet.</p>}</div></section>

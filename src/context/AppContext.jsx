@@ -5,6 +5,7 @@ import { aiTriage } from '../utils/aiTriage'
 import { appendSubmission } from '../utils/citizenIntake'
 import { applyReview, applyDepartment } from '../utils/adminWorkflow'
 import { applyFieldUpdate } from '../utils/fieldWorkflow'
+import { boardKey, projectLocalBoard, publicAreas } from '../utils/publicIssues'
 
 const AppContext = createContext(null)
 const datasetKey = 'resolveai.demo.v1'
@@ -49,7 +50,7 @@ export function AppProvider({ children, entryRole }) {
     }
     async function load() {
       setError('')
-      let reason = 'Supabase keys unavailable'
+      let reason = import.meta.env.MODE === 'rehearsal' ? 'Local rehearsal workspace' : 'Supabase keys unavailable'
       if (isSupabaseConfigured) {
         try {
           const records = await demoRpc('load', { actor_id: profile.id }, controller.signal)
@@ -101,12 +102,14 @@ export function AppProvider({ children, entryRole }) {
         const save = () => {
           const next = updateLocal(readLocal())
           localStorage.setItem(datasetKey, JSON.stringify(next))
+          localStorage.setItem(boardKey, JSON.stringify(projectLocalBoard(next.complaints)))
           setSnapshot({ ...current, data: scopeData(next, profile) })
         }
         if (navigator.locks) await navigator.locks.request(datasetKey, save)
         else save()
       }
     } catch (failure) {
+      if (['publish','reply'].includes(name) && failure.code === 'PGRST202') throw new Error('Apply the demo completion migration in Supabase to enable this action.')
       if (name === 'field_update' && failure.code === 'PGRST202') throw new Error('Apply the field workflow migration in Supabase to enable field updates.')
       if (name.startsWith('admin_') && failure.code === 'PGRST202') {
         throw new Error('Apply the Operations Admin migration in Supabase to enable this action.')
@@ -140,6 +143,31 @@ export function AppProvider({ children, entryRole }) {
     })
   }
   const resetDemoData = () => mutate('reset', {}, createDemoData)
+  function publishIssue(record, zone) {
+    return mutate('publish', { actor_id:profile.id, record_id:record.id, zone }, next => {
+      const item = next.complaints.find(c=>c.id===record.id)
+      if (profile.role!=='admin' || item?.status!=='Resolved' || !publicAreas.includes(zone)) throw new Error('Select a general area for a verified repair.')
+      if (!item.is_public) {
+        Object.assign(item,{is_public:true,public_location:zone})
+        next.complaint_updates.push({id:crypto.randomUUID(),complaint_id:item.id,updated_by:profile.id,previous_status:item.status,new_status:item.status,
+          remarks:'Anonymized update published to the community board.',created_at:new Date().toISOString()})
+      }
+      return next
+    })
+  }
+  function answerRequest(record, text) {
+    const reply = text.trim()
+    return mutate('reply', {actor_id:profile.id,record_id:record.id,expected_updated_at:record.updated_at,reply}, next=>{
+      const item = next.complaints.find(c=>c.id===record.id)
+      if (profile.role!=='citizen' || item?.citizen_id!==profile.id || item.status!=='Needs More Information' ||
+        item.updated_at!==record.updated_at || !reply || reply.length>1000) throw new Error('Check the request and enter a reply.')
+      const stamp = new Date(Math.max(Date.now(),Date.parse(item.updated_at)+1)).toISOString()
+      next.complaint_updates.push({id:crypto.randomUUID(),complaint_id:item.id,updated_by:profile.id,previous_status:item.status,
+        new_status:'Under Review',remarks:reply,created_at:stamp})
+      Object.assign(item,{status:'Under Review',updated_at:stamp})
+      return next
+    })
+  }
   function fieldUpdate(record, action, remarks, photo) {
     const args = { actor_id:profile.id, record_id:record.id, expected_updated_at:record.updated_at, action, remarks, photo }
     return mutate('field_update', args, next => applyFieldUpdate(next, profile, args))
@@ -163,7 +191,7 @@ export function AppProvider({ children, entryRole }) {
     return id
   }
   return <AppContext.Provider value={{ data, profile, profiles: demoProfiles, mode, reason: current?.reason,
-    busy, error, switchProfile, addNote, fieldUpdate, submitComplaint, reviewComplaint, manageDepartment, resetDemoData, reload }}>{children}</AppContext.Provider>
+    busy, error, switchProfile, addNote, fieldUpdate, submitComplaint, reviewComplaint, manageDepartment, publishIssue, answerRequest, resetDemoData, reload }}>{children}</AppContext.Provider>
 }
 
 export const useApp = () => useContext(AppContext)
