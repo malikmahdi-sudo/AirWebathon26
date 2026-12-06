@@ -3,6 +3,7 @@ import { createDemoData, defaultProfileId, demoProfiles, scopeData } from '../da
 import { demoRpc, fallbackReason, isSupabaseConfigured } from '../lib/supabase'
 import { aiTriage } from '../utils/aiTriage'
 import { appendSubmission } from '../utils/citizenIntake'
+import { applyReview, applyDepartment } from '../utils/adminWorkflow'
 
 const AppContext = createContext(null)
 const datasetKey = 'resolveai.demo.v1'
@@ -98,6 +99,9 @@ export function AppProvider({ children }) {
         else save()
       }
     } catch (failure) {
+      if (name.startsWith('admin_') && failure.code === 'PGRST202') {
+        throw new Error('Apply the Operations Admin migration in Supabase to enable this action.')
+      }
       if (name === 'submit' && failure.code === 'PGRST202') {
         throw new Error('Citizen intake is pending setup in Supabase. Your draft is still here.')
       }
@@ -127,6 +131,14 @@ export function AppProvider({ children }) {
     })
   }
   const resetDemoData = () => mutate('reset', {}, createDemoData)
+  function reviewComplaint(record, decision) {
+    return mutate('admin_review', { actor_id: profile.id, record_id: record.id, expected_updated_at: record.updated_at, decision },
+      next => applyReview(next, profile, record, decision))
+  }
+  function manageDepartment(department) {
+    return mutate('admin_department', { actor_id: profile.id, department },
+      next => applyDepartment(next, profile, department))
+  }
   async function submitComplaint(id, fields) {
     if (profile.role !== 'citizen') throw new Error('Select a requester account to submit a complaint.')
     const draft = { title: fields.title.trim(), description: fields.description.trim(),
@@ -138,7 +150,7 @@ export function AppProvider({ children }) {
     return id
   }
   return <AppContext.Provider value={{ data, profile, profiles: demoProfiles, mode, reason: current?.reason,
-    busy, error, switchProfile, addNote, submitComplaint, resetDemoData, reload }}>{children}</AppContext.Provider>
+    busy, error, switchProfile, addNote, submitComplaint, reviewComplaint, manageDepartment, resetDemoData, reload }}>{children}</AppContext.Provider>
 }
 
 export const useApp = () => useContext(AppContext)

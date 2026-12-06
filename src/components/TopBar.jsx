@@ -30,7 +30,7 @@ export function TopBar({ title, openNav, clearSelection }) {
       <button className="reset" aria-label="Reset Demo Data" disabled={busy || !['live','local'].includes(mode)} onClick={() => dialog.current.showModal()}><RotateCcw size={15}/><span>Reset Demo Data</span></button>
     </div>
     <dialog ref={dialog} aria-labelledby="reset-title" onCancel={e => { if (busy) e.preventDefault() }}>
-      <h2 id="reset-title">Reset demo data?</h2><p>Restore the six sample complaints and their original timelines in {mode === 'live' ? 'the shared Supabase demo workspace' : 'this browser'}. This removes notes added to this demo.</p>
+      <h2 id="reset-title">Reset demo data?</h2><p>Restore the sample complaints, timelines and departments in {mode === 'live' ? 'the shared Supabase demo workspace' : 'this browser'}. This clears added reports, review decisions and department changes.</p>
       {error && <p role="alert">{error}</p>}
       <div className="actions"><button autoFocus disabled={busy} onClick={() => dialog.current.close()}>Cancel</button><button className="primary" disabled={busy} onClick={reset}>{busy ? 'Restoring…' : 'Restore demo data'}</button></div>
     </dialog>
