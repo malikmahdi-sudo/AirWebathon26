@@ -3,6 +3,7 @@ import { ClipboardCheck, ScanText } from 'lucide-react'
 import { useApp } from '../../context/AppContext'
 import { categories, priorities } from '../../utils/adminWorkflow'
 import { EvidencePreview } from '../../components/EvidencePreview'
+import { AiReviewAssist } from './AiReviewAssist'
 
 export function ReviewPanel({ record }) {
   const { data, busy, reviewComplaint } = useApp()
@@ -30,7 +31,8 @@ export function ReviewPanel({ record }) {
   return <div className="admin-review">
     {verify && <section><h3><ClipboardCheck size={16}/>Submitted resolution</h3><p>{lastSubmission?.remarks || 'No submission note recorded.'}</p>
       {currentEvidence.map(file => <EvidencePreview key={file.id} file={file}/>)}{!currentEvidence.length && <small>No evidence attached to this submission.</small>}</section>}
-    <details open={intake}><summary><ScanText size={15}/>Original AI analysis</summary><dl>
+    {intake && <AiReviewAssist record={record} onApply={s=>{setCategory(s.category);setPriority(s.priority);setSummary(s.summary);if(s.organization_id) setTeam(s.organization_id);setFeedback('AI suggestion copied into the form. Review it, then confirm or assign.')}}/>}
+    <details><summary><ScanText size={15}/>AI analysis saved at submission</summary><dl>
       <dt>Suggested category and priority</dt><dd>{record.ai_category || record.category} · {record.ai_priority || record.priority}</dd>
       <dt>AI summary</dt><dd>{record.ai_summary || 'Manual review requested'}</dd><dt>Recommended department</dt><dd>{suggestion?.name || 'Manual routing'}</dd></dl></details>
     {!(intake || verify) && record.confirmed_summary && <p>Reviewed summary: {record.confirmed_summary}</p>}

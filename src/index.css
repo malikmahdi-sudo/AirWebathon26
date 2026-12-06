@@ -214,6 +214,14 @@ dialog::backdrop,.backdrop { background:color-mix(in srgb,var(--color-brand) 48%
 .admin-review summary { cursor:pointer; font-size:13px; font-weight:600; }
 .admin-review summary svg { display:inline; margin-right:6px; }
 .admin-review legend { font-weight:650; padding:16px 0 0; }
+.ai-assist { display:grid; gap:10px; margin-bottom:12px; }
+.ai-assist .panel-heading { padding:0; border:0; min-height:0; }
+.ai-assist dl { display:grid; gap:2px; }
+.ai-assist dt { color:var(--color-muted); font-size:12px; font-weight:600; }
+.ai-assist dd { margin:0 0 8px; overflow-wrap:anywhere; }
+.ai-insights li { display:grid; gap:2px; padding:10px 0; border-top:1px solid var(--color-line); }
+.ai-insights li:first-child { border-top:0; }
+.ai-insights ul { list-style:none; margin:0; padding:0; }
 .admin-fields { display:grid; gap:12px; }
 .admin-fields label { display:grid; gap:5px; font-size:12px; font-weight:600; }
 .admin-fields select,.admin-fields input,.admin-fields textarea { width:100%; max-width:none; border:1px solid var(--color-line); border-radius:6px; padding:7px; font-size:13px; font-weight:400; margin:0; }

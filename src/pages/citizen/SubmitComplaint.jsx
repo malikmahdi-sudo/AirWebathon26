@@ -17,13 +17,14 @@ export function SubmitComplaint() {
     setDuplicate(null)
     if (!fields.location.trim() || !(fields.title.trim() || fields.description.trim())) return
     const timer=setTimeout(async()=>{
-      try { const reference=await checkDuplicate(fields,controller.signal);if(!controller.signal.aborted) setDuplicate(reference) }
+      try { const match=await checkDuplicate(fields,controller.signal);if(!controller.signal.aborted) setDuplicate(match?.reference ? match : null) }
       catch { /* Duplicate hints are optional and never block intake. */ }
-    },300)
+    },isGeminiConfigured ? 1200 : 300)
     return ()=>{clearTimeout(timer);controller.abort()}
   },[fields,checkDuplicate])
   const [photo, setPhoto] = useState(null)
   const [reading, setReading] = useState(false)
+  const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
   const [photoError, setPhotoError] = useState('')
   const [id] = useState(() => crypto.randomUUID())
@@ -67,15 +68,18 @@ export function SubmitComplaint() {
   async function submit(event) {
     event.preventDefault()
     setError('')
+    setSending(true)
     try {
-      await submitComplaint(id, { ...fields, photo, analysis })
+      // While Gemini is still answering, submitComplaint asks it again with a short timeout.
+      await submitComplaint(id, { ...fields, photo, analysis: current.status === 'checking' ? null : analysis })
       navigate('/queue?record=' + id)
     } catch (failure) { setError(failure.message) }
+    finally { setSending(false) }
   }
   return <div className="intake-layout">
     <form className="panel intake" onSubmit={submit}>
       <div className="panel-heading"><h2><ClipboardPen size={18}/>Complaint details</h2></div>
-      <fieldset disabled={busy} className="intake-fields">
+      <fieldset disabled={busy || sending} className="intake-fields">
         <label>Title<input name="title" required maxLength={140} value={fields.title} onChange={edit} placeholder="e.g. Water leaking at the library entrance"/></label>
         <label>Description<textarea name="description" required maxLength={4000} value={fields.description} onChange={edit} rows={5} placeholder="Describe the issue and who it affects."/></label>
         <label>Location<input name="location" required maxLength={200} value={fields.location} onChange={edit} placeholder="Building, floor or nearest landmark"/></label>
@@ -83,7 +87,8 @@ export function SubmitComplaint() {
           <label>Latitude<input type="number" name="latitude" step="any" min="-90" max="90" required={Boolean(fields.longitude)} value={fields.latitude} onChange={edit}/></label>
           <label>Longitude<input type="number" name="longitude" step="any" min="-180" max="180" required={Boolean(fields.latitude)} value={fields.longitude} onChange={edit}/></label>
         </div></details>
-        {duplicate && <aside role="status" className="action-banner"><strong>Potential Duplicate Detected</strong><p>An open report at a similar location shares issue keywords. Reference <span className="reference">{duplicate}</span>. You can still submit your report.</p></aside>}
+        {duplicate && <aside role="status" className="action-banner"><strong>Potential Duplicate Detected</strong><p>{duplicate.reason} Reference <span className="reference">{duplicate.reference}</span>. You can still submit your report.</p>
+          <small className="inline-flex items-center gap-1">{duplicate.source === 'gemini' ? <><Sparkles size={12}/>Checked by Gemini</> : <><Cpu size={12}/>Keyword match</>}</small></aside>}
         <div><label htmlFor="photo">Photo <small>(optional)</small></label>
           <input ref={upload} id="photo" type="file" accept="image/jpeg,image/png,image/webp" disabled={reading} onChange={attach}/>
           <small>JPEG, PNG or WebP · up to 8 MB</small>
@@ -93,7 +98,7 @@ export function SubmitComplaint() {
           {photo && <PhotoAnalysis key={photo} photo={photo} apply={note=>setFields(current=>({...current,description:[current.description,note].filter(Boolean).join(' ').slice(0,4000)}))}/>}
         </div>
       </fieldset>
-      <div className="intake-footer">{error && <p role="alert">{error}</p>}<button className="primary" disabled={busy || reading}>{busy ? 'Submitting…' : 'Submit complaint'}<ArrowRight size={16}/></button></div>
+      <div className="intake-footer">{error && <p role="alert">{error}</p>}<button className="primary" disabled={busy || reading || sending}>{busy || sending ? 'Submitting…' : 'Submit complaint'}<ArrowRight size={16}/></button></div>
     </form>
     <section className="panel triage-preview" aria-label="AI analysis preview"><div className="panel-heading"><h2><ScanText size={18}/>AI analysis preview</h2>
       {hasText && <span role="status" className={'inline-flex shrink-0 items-center gap-1.5 rounded-md border border-line bg-subtle px-2 py-0.5 text-xs font-semibold ' + (live ? 'text-accent-teal' : 'text-muted')}>

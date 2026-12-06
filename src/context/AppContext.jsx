@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { createDemoData, defaultProfileId, demoProfiles, scopeData } from '../data/seedData'
 import { useAccount } from './AccountContext'
 import { rpc, fallbackReason, isSupabaseConfigured } from '../lib/supabase'
-import { aiTriage, findDuplicate, duplicateTerms } from '../utils/aiTriage'
+import { duplicateTerms, smartDuplicate, smartTriage } from '../utils/aiTriage'
 import { appendSubmission } from '../utils/citizenIntake'
 import { applyReview, applyDepartment, applyAccount } from '../utils/adminWorkflow'
 import { applyEdit, applyWithdraw } from '../utils/citizenChanges'
@@ -163,11 +163,11 @@ export function AppProvider({ children, entryRole }) {
   function unpublishIssue(record) {
     return mutate('unpublish', { record_id:record.id }, next => applyPublication(next, profile, record.id, null))
   }
-  function editReport(record, fields) {
+  async function editReport(record, fields) {
     const draft = { title:fields.title.trim(), description:fields.description.trim(), location:fields.location.trim(),
       latitude:record.latitude ?? null, longitude:record.longitude ?? null }
     if (!draft.title || !draft.description || !draft.location) throw new Error('Enter a title, description and location.')
-    const { source, ...analysis } = aiTriage(draft, data.organizations)
+    const { source, ...analysis } = await smartTriage(draft, data.organizations, { timeoutMs:6000 })
     draft.analysis = analysis
     return mutate('edit_report', { record_id:record.id, expected_updated_at:record.updated_at, draft },
       next => applyEdit(next, profile, record, draft))
@@ -213,19 +213,28 @@ export function AppProvider({ children, entryRole }) {
       location: fields.location.trim(), latitude:fields.latitude === '' || fields.latitude == null ? null : Number(fields.latitude), longitude:fields.longitude === '' || fields.longitude == null ? null : Number(fields.longitude), photo: fields.photo || null }
     if (!draft.title || !draft.description || !draft.location) throw new Error('Enter a title, description and location.')
     if ((draft.latitude===null)!==(draft.longitude===null) || (draft.latitude!==null && (!Number.isFinite(draft.latitude) || !Number.isFinite(draft.longitude) || Math.abs(draft.latitude)>90 || Math.abs(draft.longitude)>180))) throw new Error('Enter both latitude and longitude within the indicated ranges.')
-    // Use the recommendation the requester saw (Gemini or local); recompute locally otherwise.
-    const { source, ...analysis } = fields.analysis || aiTriage(draft, data.organizations)
+    // Use the recommendation the requester saw (Gemini or local). When none was ready yet,
+    // ask Gemini once more and fall back to the local engine.
+    const { source, ...analysis } = fields.analysis || await smartTriage(draft, data.organizations, { timeoutMs:6000 })
     draft.analysis = analysis
     await mutate(draft.latitude===null ? 'submit':'submit_with_location', { actor_id: profile.id, request_id: id, draft },
       next => appendSubmission(next, profile.id, id, draft),
       async live => live.draft.photo ? { ...live, draft: { ...live.draft, photo: await uploadEvidence(live.draft.photo, evidenceTarget(id)) } } : live)
     return id
   }
+  // Returns { reference, reason, source } or null. Gemini compares meaning against the open records
+  // this account can read; in live mode the server-side keyword RPC also covers other requesters' reports.
   async function checkDuplicate(fields,signal) {
     const {terms,places}=duplicateTerms(fields)
     if (!terms.length || !places.length) return null
-    if (mode==='live') return workspaceRpc('duplicates',{actor_id:profile.id,terms,places},signal)
-    return findDuplicate(fields,mode==='local' ? readLocal(datasetKey,account).complaints : data.complaints)
+    const records=mode==='local' ? readLocal(datasetKey,account).complaints : data.complaints
+    const result=await smartDuplicate(fields,records,{signal})
+    if (result.reference) return result
+    if (mode==='live') {
+      const reference=await workspaceRpc('duplicates',{actor_id:profile.id,terms,places},signal)
+      return reference ? { reference, reason:'An open report at a similar location shares issue keywords.', source:'local' } : null
+    }
+    return null
   }
   return <AppContext.Provider value={{ data, profile, checkDuplicate, profiles: account ? [profile] : demoProfiles, mode, reason: current?.reason,
     busy, error, switchProfile, addNote, fieldUpdate, submitComplaint, reviewComplaint, manageDepartment, manageAccount, publishIssue, unpublishIssue,

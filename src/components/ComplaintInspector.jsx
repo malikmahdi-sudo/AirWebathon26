@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Clock3, MapPin, X } from 'lucide-react'
+import { Clock3, MapPin, ScanText, X } from 'lucide-react'
 import { useAccount } from '../context/AccountContext'
 import { useApp } from '../context/AppContext'
 import { EvidencePreview } from './EvidencePreview'
@@ -43,6 +43,8 @@ export function ComplaintInspector({ record, close }) {
     <div className="details"><h2>{record.title}</h2><p>{record.description}</p>
       {requested && <form className="action-banner" onSubmit={save}><h3>Operations needs more information</h3><p>{question?.remarks || 'Add the details needed to continue the review.'}</p>
         <label htmlFor="reply">Requested information</label><textarea id="reply" maxLength={1000} value={note} required onChange={e=>setNote(e.target.value)}/><button className="primary" disabled={busy || !note.trim()}>Send reply</button></form>}
+      {profile.role === 'organization' && (record.confirmed_summary || record.ai_summary) && <section className="location-card"><h3><ScanText size={16}/>Operations summary</h3>
+        <p>{record.confirmed_summary || record.ai_summary}</p><small>{record.category}{record.subcategory ? ' · ' + record.subcategory : ''} · {record.priority} priority · {record.confirmed_summary ? 'Reviewed by Operations' : 'AI summary'}</small></section>}
       <section className="location-card"><h3><MapPin size={16}/>Reported location</h3><p>{record.location_text}</p>
         {hasCoordinates && <LocationMap latitude={record.latitude} longitude={record.longitude}/>}</section>
       <dl><dt>Assigned team</dt><dd>{assigned?.name || 'Awaiting assignment'}</dd><dt>Current status</dt><dd>{record.status}</dd></dl>

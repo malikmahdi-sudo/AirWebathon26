@@ -1,7 +1,9 @@
-import { useState } from 'react'
-import { ClipboardList, TriangleAlert, ClipboardCheck, CircleCheck, ChartBar, ChartColumn, Network, Layers3 } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Cpu, LoaderCircle, RefreshCw, Sparkles, ClipboardList, TriangleAlert, ClipboardCheck, CircleCheck, ChartBar, ChartColumn, Network, Layers3 } from 'lucide-react'
 import { useApp } from '../../context/AppContext'
 import { isActiveComplaint } from '../../utils/adminWorkflow'
+import { ruleInsights, smartInsights } from '../../utils/adminInsights'
+import { isGeminiConfigured } from '../../utils/gemini'
 
 export function AdminMetrics({ records }) {
   const active = records.filter(isActiveComplaint)
@@ -52,6 +54,34 @@ function TrendChart({ records }) {
   </section>
 }
 
+// Gemini writes the insights from aggregated figures; the rule-based insights show at once and stay
+// as the fallback. One result is kept per data version so revisiting the page does not re-ask.
+let insightCache = { key: null, result: null }
+const toneClass = { urgent: 'text-status-urgent', warning: 'text-status-progress', info: 'text-muted' }
+function AiInsights({ records, organizations }) {
+  const key = records.length + '|' + records.reduce((max, c) => c.updated_at > max ? c.updated_at : max, '') + '|' + organizations.length
+  const [result, setResult] = useState(() => insightCache.key === key ? insightCache.result : null)
+  const [loading, setLoading] = useState(false)
+  const [run, setRun] = useState(0)
+  useEffect(() => {
+    if (!isGeminiConfigured || (insightCache.key === key && !run)) return
+    const controller = new AbortController()
+    setLoading(true)
+    smartInsights(records, organizations, { signal: controller.signal }).then(next => {
+      insightCache = { key, result: next }
+      if (!controller.signal.aborted) { setResult(next); setLoading(false) }
+    }).catch(() => { if (!controller.signal.aborted) setLoading(false) })
+    return () => controller.abort()
+  }, [key, run]) // eslint-disable-line react-hooks/exhaustive-deps
+  const shown = result || ruleInsights(records, organizations)
+  const live = shown.source === 'gemini'
+  return <section className="panel insights ai-insights"><div className="panel-heading"><h2><ChartBar size={17}/>AI administrative insights</h2>
+    <div className="review-actions">{loading ? <small className="inline-flex items-center gap-1"><LoaderCircle size={12} className="animate-spin"/>Asking Gemini…</small> :
+      <small className={'inline-flex items-center gap-1 ' + (live ? 'text-accent-teal' : '')}>{live ? <><Sparkles size={12}/>Gemini Live AI</> : <><Cpu size={12}/>Local Fallback Engine</>}</small>}
+      {isGeminiConfigured && <button type="button" disabled={loading} onClick={() => setRun(n => n + 1)} aria-label="Regenerate insights"><RefreshCw size={14}/></button>}</div></div>
+    <ul className="details">{shown.insights.map(item => <li key={item.title}><strong className={toneClass[item.tone]}>{item.title}</strong><span>{item.detail}</span></li>)}</ul></section>
+}
+
 export function Analytics({ records }) {
   const { data } = useApp()
   const active = records.filter(isActiveComplaint)
@@ -60,14 +90,7 @@ export function Analytics({ records }) {
   const byPriority = ['High','Medium','Low'].map(label => [label,records.filter(c => c.priority === label).length,label.toLowerCase()])
   const workload = data.organizations.map(org => [org.name,active.filter(c => c.assigned_organization_id === org.id).length,'progress'])
   workload.push(['Unassigned',active.filter(c => !c.assigned_organization_id).length,'neutral'])
-  const recurring=byCategory.filter(row=>row[1]>1).sort((a,b)=>b[1]-a[1])
-  const waiting=active.filter(c=>['Submitted','Under Review','Needs More Information','Resolution Submitted'].includes(c.status)).sort((a,b)=>Date.parse(a.updated_at)-Date.parse(b.updated_at))
-  const teams=workload.slice(0,-1).filter(([name,count])=>count || data.organizations.some(o=>o.name===name && o.is_active)).sort((a,b)=>b[1]-a[1])
-  const high=teams[0], low=teams.at(-1)
-  return <><section className="panel insights"><div className="panel-heading"><h2><ChartBar size={17}/>AI administrative insights</h2></div><dl className="details">
-    <dt>Recurring issues</dt><dd>{recurring.length ? recurring.filter(r=>r[1]===recurring[0][1]).map(([name,count])=>name+' ('+count+')').join(', ')+' lead the complaint history.' : 'No category has more than one report.'}</dd>
-    <dt>Review bottleneck</dt><dd>{waiting.length ? waiting.length+' awaiting review or a reply. The longest waiting since its last update is '+waiting[0].reference_number+' ('+waiting[0].status+').' : 'No complaints are waiting for a review or a reply.'}</dd>
-    <dt>Workload balance</dt><dd>{!high ? 'No departments have a workload to compare.' : high[1]===low[1] ? 'Registered teams have an even open workload.' : high[0]+' has '+high[1]+' open compared with '+low[1]+' at '+low[0]+'.'}</dd></dl></section>
+  return <><AiInsights records={records} organizations={data.organizations}/>
     <TrendChart records={records}/>
     <div className="analytics-grid"><Breakdown title="Complaints by category" icon={Layers3} rows={byCategory} total={records.length}/>
     <Breakdown title="Complaints by priority" icon={ChartBar} rows={byPriority} total={records.length}/>
