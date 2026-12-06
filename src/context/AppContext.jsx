@@ -1,0 +1,129 @@
+import { createContext, useContext, useEffect, useRef, useState } from 'react'
+import { createDemoData, defaultProfileId, demoProfiles, scopeData } from '../data/seedData'
+import { demoRpc, fallbackReason, isSupabaseConfigured } from '../lib/supabase'
+
+const AppContext = createContext(null)
+const datasetKey = 'resolveai.demo.v1'
+const identityKey = 'resolveai.demo.identity'
+const emptyData = { organizations: [], profiles: [], complaints: [], complaint_updates: [], complaint_evidence: [] }
+
+function readIdentity() {
+  try { return localStorage.getItem(identityKey) } catch { return null }
+}
+function readLocal() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(datasetKey))
+    if (saved && Object.keys(emptyData).every(key => Array.isArray(saved[key]))) return saved
+  } catch { /* A missing or unreadable snapshot starts a clean demo. */ }
+  return createDemoData()
+}
+
+export function AppProvider({ children }) {
+  const [identity, setIdentity] = useState(() => readIdentity() || defaultProfileId)
+  const profile = demoProfiles.find(row => row.id === identity) || demoProfiles[0]
+  const [snapshot, setSnapshot] = useState(null)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const writing = useRef(false)
+  const [revision, setRevision] = useState(0)
+  const reload = () => setRevision(value => value + 1)
+  const current = snapshot?.actor === profile.id ? snapshot : null
+  const data = current?.data || emptyData
+  const mode = current?.mode || 'loading'
+
+  useEffect(() => {
+    const controller = new AbortController()
+    const publish = (mode, data, reason = '') => {
+      if (!controller.signal.aborted) setSnapshot({ actor: profile.id, mode, data, reason })
+    }
+    async function load() {
+      setError('')
+      let reason = 'Supabase keys unavailable'
+      if (isSupabaseConfigured) {
+        try {
+          const records = await demoRpc('load', { actor_id: profile.id }, controller.signal)
+          publish('live', records)
+          return
+        } catch (failure) {
+          if (controller.signal.aborted) return
+          reason = fallbackReason(failure)
+          if (!reason) {
+            publish('error', emptyData)
+            setError(failure.message)
+            return
+          }
+        }
+      }
+      publish('local', scopeData(readLocal(), profile), reason)
+    }
+    load()
+    window.addEventListener('online', reload)
+    function refreshLocal(event) { if (event.key === datasetKey) reload() }
+    window.addEventListener('storage', refreshLocal)
+    return () => {
+      controller.abort()
+      window.removeEventListener('online', reload)
+      window.removeEventListener('storage', refreshLocal)
+    }
+  }, [profile, revision])
+
+  function switchProfile(id) {
+    if (writing.current || !demoProfiles.some(row => row.id === id)) return
+    setIdentity(id)
+    setError('')
+    try { localStorage.setItem(identityKey, id) } catch { /* Session selection still works. */ }
+  }
+
+  async function mutate(name, args, updateLocal) {
+    if (writing.current || !['live', 'local'].includes(mode)) throw new Error('Workspace is busy')
+    writing.current = true
+    setBusy(true)
+    setError('')
+    let committed = false
+    try {
+      if (mode === 'live') {
+        await demoRpc(name, args)
+        committed = true
+        const next = await demoRpc('load', { actor_id: profile.id })
+        setSnapshot({ ...current, data: next })
+      } else {
+        const save = () => {
+          const next = updateLocal(readLocal())
+          localStorage.setItem(datasetKey, JSON.stringify(next))
+          setSnapshot({ ...current, data: scopeData(next, profile) })
+        }
+        if (navigator.locks) await navigator.locks.request(datasetKey, save)
+        else save()
+      }
+    } catch (failure) {
+      const reason = mode === 'live' && fallbackReason(failure)
+      if (reason) setSnapshot({ actor: profile.id, mode: 'local', data: scopeData(readLocal(), profile), reason })
+      const message = reason ? (committed ? 'Saved in Supabase. Refresh when connected to see the result.' :
+        'Connection interrupted. Check the live timeline before retrying. Local demo is available.') : failure.message
+      setError(message)
+      throw new Error(message)
+    } finally {
+      writing.current = false
+      setBusy(false)
+    }
+  }
+
+  function addNote(id, input) {
+    const note = input.trim()
+    const item = data.complaints.find(row => row.id === id)
+    if (!item || profile.role === 'citizen' || !note || note.length > 1000) throw new Error('Select an assigned record and enter a valid note.')
+    return mutate('add_note', { actor_id: profile.id, record_id: id, note }, next => {
+      const record = scopeData(next, profile).complaints.find(row => row.id === id)
+      if (!record) throw new Error('This record is no longer available.')
+      record.updated_at = new Date().toISOString()
+      next.complaint_updates.push({ id: crypto.randomUUID(), complaint_id: id, updated_by: profile.id,
+        previous_status: record.status, new_status: record.status, remarks: note, created_at: record.updated_at })
+      return next
+    })
+  }
+  const resetDemoData = () => mutate('reset', {}, createDemoData)
+  return <AppContext.Provider value={{ data, profile, profiles: demoProfiles, mode, reason: current?.reason,
+    busy, error, switchProfile, addNote, resetDemoData, reload }}>{children}</AppContext.Provider>
+}
+
+export const useApp = () => useContext(AppContext)

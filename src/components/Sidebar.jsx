@@ -1,0 +1,20 @@
+import { NavLink } from 'react-router-dom'
+import { Activity, Building2, ChevronRight, ClipboardList, Layers3, LayoutDashboard, Network, X } from 'lucide-react'
+import { useApp } from '../context/AppContext'
+
+export const roleLabels = { admin: 'Operations Admin', citizen: 'Citizen/Requester', organization: 'Field Organization' }
+export function Sidebar({ open, close }) {
+  const { profile } = useApp()
+  const links = [['/', LayoutDashboard, 'Overview'], ['/queue', ClipboardList, profile.role === 'citizen' ? 'My complaints' : profile.role === 'organization' ? 'Assigned complaints' : 'Complaint queue'], ['/activity', Activity, 'Activity log']]
+  if (profile.role === 'admin') links.push(['/organizations', Network, 'Organizations'])
+  return <>
+    {open && <button className="backdrop" aria-label="Close navigation" onClick={close} />}
+    <aside className={'sidebar' + (open ? ' open' : '')}>
+      <div className="wordmark"><span className="logo"><Layers3 size={23} /></span>ResolveAI<button className="mobile-close" aria-label="Close navigation" onClick={close}><X /></button></div>
+      <div className="site"><Building2 size={19}/><div><strong>Northgate Campus</strong><small>Facilities workspace</small></div></div>
+      <div className="rail-label">WORKSPACE</div>
+      <nav aria-label="Workspace navigation">{links.map(([path, Icon, label]) => <NavLink key={path} end to={path} onClick={close}><Icon size={17}/>{label}<ChevronRight className="nav-arrow" size={14}/></NavLink>)}</nav>
+      <div className="identity"><span className="avatar">{profile.full_name.split(' ').map(word => word[0]).join('')}</span><div><strong>{profile.full_name}</strong><small>{roleLabels[profile.role]}</small></div></div>
+    </aside>
+  </>
+}

@@ -1,0 +1,444 @@
+{
+  "organizations": [
+    {
+      "id": "00000000-0000-4000-8001-000000000001",
+      "name": "Water and Sanitation Department",
+      "category": "Water and Sanitation",
+      "description": "Water supply, plumbing and drainage",
+      "contact_email": "water@northgate.example",
+      "is_active": true,
+      "created_at": "2026-11-01T08:00:00Z"
+    },
+    {
+      "id": "00000000-0000-4000-8001-000000000002",
+      "name": "Waste Management Department",
+      "category": "Waste Management",
+      "description": "Waste collection and recycling",
+      "contact_email": "waste@northgate.example",
+      "is_active": true,
+      "created_at": "2026-11-01T08:00:00Z"
+    },
+    {
+      "id": "00000000-0000-4000-8001-000000000003",
+      "name": "Electricity Department",
+      "category": "Electrical",
+      "description": "Power distribution and campus lighting",
+      "contact_email": "power@northgate.example",
+      "is_active": true,
+      "created_at": "2026-11-01T08:00:00Z"
+    },
+    {
+      "id": "00000000-0000-4000-8001-000000000004",
+      "name": "Municipal and Roads Department",
+      "category": "Roads and Facilities",
+      "description": "Walkways, roads and civil repairs",
+      "contact_email": "roads@northgate.example",
+      "is_active": true,
+      "created_at": "2026-11-01T08:00:00Z"
+    }
+  ],
+  "profiles": [
+    {
+      "id": "00000000-0000-4000-8002-000000000001",
+      "full_name": "Maya Shah",
+      "email": "maya.shah@northgate.example",
+      "role": "admin",
+      "organization_id": null,
+      "created_at": "2026-11-01T08:00:00Z",
+      "updated_at": "2026-11-01T08:00:00Z"
+    },
+    {
+      "id": "00000000-0000-4000-8002-000000000002",
+      "full_name": "Samira Khan",
+      "email": "samira.khan@northgate.example",
+      "role": "citizen",
+      "organization_id": null,
+      "created_at": "2026-11-01T08:00:00Z",
+      "updated_at": "2026-11-01T08:00:00Z"
+    },
+    {
+      "id": "00000000-0000-4000-8002-000000000003",
+      "full_name": "Daniel Park",
+      "email": "daniel.park@northgate.example",
+      "role": "citizen",
+      "organization_id": null,
+      "created_at": "2026-11-01T08:00:00Z",
+      "updated_at": "2026-11-01T08:00:00Z"
+    },
+    {
+      "id": "00000000-0000-4000-8002-000000000004",
+      "full_name": "Imran Ali",
+      "email": "imran.ali@northgate.example",
+      "role": "organization",
+      "organization_id": "00000000-0000-4000-8001-000000000001",
+      "created_at": "2026-11-01T08:00:00Z",
+      "updated_at": "2026-11-01T08:00:00Z"
+    },
+    {
+      "id": "00000000-0000-4000-8002-000000000005",
+      "full_name": "Mira Chen",
+      "email": "mira.chen@northgate.example",
+      "role": "organization",
+      "organization_id": "00000000-0000-4000-8001-000000000002",
+      "created_at": "2026-11-01T08:00:00Z",
+      "updated_at": "2026-11-01T08:00:00Z"
+    },
+    {
+      "id": "00000000-0000-4000-8002-000000000006",
+      "full_name": "Omar Aziz",
+      "email": "omar.aziz@northgate.example",
+      "role": "organization",
+      "organization_id": "00000000-0000-4000-8001-000000000003",
+      "created_at": "2026-11-01T08:00:00Z",
+      "updated_at": "2026-11-01T08:00:00Z"
+    },
+    {
+      "id": "00000000-0000-4000-8002-000000000007",
+      "full_name": "Eva Martin",
+      "email": "eva.martin@northgate.example",
+      "role": "organization",
+      "organization_id": "00000000-0000-4000-8001-000000000004",
+      "created_at": "2026-11-01T08:00:00Z",
+      "updated_at": "2026-11-01T08:00:00Z"
+    }
+  ],
+  "complaints": [
+    {
+      "id": "00000000-0000-4000-8003-000000000006",
+      "reference_number": "RA-2026-006",
+      "citizen_id": "00000000-0000-4000-8002-000000000002",
+      "title": "Water pooling at library entrance",
+      "description": "A supply joint beside the accessible entrance is leaking. Water has spread across the entry tiles.",
+      "category": "Water and Sanitation",
+      "subcategory": "Plumbing",
+      "priority": "High",
+      "ai_summary": "A supply joint beside the accessible entrance is leaking. Water has spread across the entry tiles.",
+      "ai_suggested_organization_id": "00000000-0000-4000-8001-000000000001",
+      "assigned_organization_id": "00000000-0000-4000-8001-000000000001",
+      "status": "In Progress",
+      "image_url": null,
+      "location_text": "West Library · Ground floor",
+      "latitude": null,
+      "longitude": null,
+      "is_public": false,
+      "created_at": "2026-12-06T07:10:00.000Z",
+      "updated_at": "2026-12-06T10:10:00.000Z"
+    },
+    {
+      "id": "00000000-0000-4000-8003-000000000005",
+      "reference_number": "RA-2026-005",
+      "citizen_id": "00000000-0000-4000-8002-000000000003",
+      "title": "Lighting failure on east walkway",
+      "description": "Three path lights are out along the evening route between the science block and the east gate.",
+      "category": "Electrical",
+      "subcategory": "Path lighting",
+      "priority": "High",
+      "ai_summary": "Three path lights are out along the evening route between the science block and the east gate.",
+      "ai_suggested_organization_id": "00000000-0000-4000-8001-000000000003",
+      "assigned_organization_id": "00000000-0000-4000-8001-000000000003",
+      "status": "Assigned",
+      "image_url": null,
+      "location_text": "East Walk · Science block",
+      "latitude": null,
+      "longitude": null,
+      "is_public": false,
+      "created_at": "2026-12-05T07:13:00.000Z",
+      "updated_at": "2026-12-05T09:13:00.000Z"
+    },
+    {
+      "id": "00000000-0000-4000-8003-000000000004",
+      "reference_number": "RA-2026-004",
+      "citizen_id": "00000000-0000-4000-8002-000000000002",
+      "title": "Overflowing bins near dining hall",
+      "description": "The recycling enclosure is full after the weekend event. Bags are obstructing the service entrance.",
+      "category": "Waste Management",
+      "subcategory": "Collection",
+      "priority": "Medium",
+      "ai_summary": "The recycling enclosure is full after the weekend event. Bags are obstructing the service entrance.",
+      "ai_suggested_organization_id": "00000000-0000-4000-8001-000000000002",
+      "assigned_organization_id": null,
+      "status": "Under Review",
+      "image_url": null,
+      "location_text": "Commons · Dining hall",
+      "latitude": null,
+      "longitude": null,
+      "is_public": false,
+      "created_at": "2026-12-04T07:16:00.000Z",
+      "updated_at": "2026-12-04T08:16:00.000Z"
+    },
+    {
+      "id": "00000000-0000-4000-8003-000000000003",
+      "reference_number": "RA-2026-003",
+      "citizen_id": "00000000-0000-4000-8002-000000000003",
+      "title": "Uneven paving at residence gate",
+      "description": "A lifted paving slab catches wheels at the pedestrian gate. The adjacent path remains clear.",
+      "category": "Roads and Facilities",
+      "subcategory": "Paving",
+      "priority": "Medium",
+      "ai_summary": "A lifted paving slab catches wheels at the pedestrian gate. The adjacent path remains clear.",
+      "ai_suggested_organization_id": "00000000-0000-4000-8001-000000000004",
+      "assigned_organization_id": null,
+      "status": "Submitted",
+      "image_url": null,
+      "location_text": "Residence Court · North gate",
+      "latitude": null,
+      "longitude": null,
+      "is_public": false,
+      "created_at": "2026-12-03T07:19:00.000Z",
+      "updated_at": "2026-12-03T07:19:00.000Z"
+    },
+    {
+      "id": "00000000-0000-4000-8003-000000000002",
+      "reference_number": "RA-2026-002",
+      "citizen_id": "00000000-0000-4000-8002-000000000002",
+      "title": "Blocked drain in courtyard",
+      "description": "Rainwater is backing up over the courtyard drain. The grate needs clearing before the next rainfall.",
+      "category": "Water and Sanitation",
+      "subcategory": "Drainage",
+      "priority": "Medium",
+      "ai_summary": "Rainwater is backing up over the courtyard drain. The grate needs clearing before the next rainfall.",
+      "ai_suggested_organization_id": "00000000-0000-4000-8001-000000000001",
+      "assigned_organization_id": "00000000-0000-4000-8001-000000000001",
+      "status": "Resolution Submitted",
+      "image_url": null,
+      "location_text": "Arts Court · South arcade",
+      "latitude": null,
+      "longitude": null,
+      "is_public": false,
+      "created_at": "2026-12-02T07:22:00.000Z",
+      "updated_at": "2026-12-02T11:22:00.000Z"
+    },
+    {
+      "id": "00000000-0000-4000-8003-000000000001",
+      "reference_number": "RA-2026-001",
+      "citizen_id": "00000000-0000-4000-8002-000000000003",
+      "title": "Faulty switch in seminar room",
+      "description": "The lighting switch in the seminar room is intermittent and requires electrical inspection.",
+      "category": "Electrical",
+      "subcategory": "Switchgear",
+      "priority": "Low",
+      "ai_summary": "The lighting switch in the seminar room is intermittent and requires electrical inspection.",
+      "ai_suggested_organization_id": "00000000-0000-4000-8001-000000000003",
+      "assigned_organization_id": "00000000-0000-4000-8001-000000000003",
+      "status": "Resolved",
+      "image_url": null,
+      "location_text": "Foundry Hall · Room 204",
+      "latitude": null,
+      "longitude": null,
+      "is_public": true,
+      "created_at": "2026-12-01T07:25:00.000Z",
+      "updated_at": "2026-12-01T12:25:00.000Z"
+    }
+  ],
+  "complaint_updates": [
+    {
+      "id": "00000000-0000-4000-8004-000000000060",
+      "complaint_id": "00000000-0000-4000-8003-000000000006",
+      "updated_by": "00000000-0000-4000-8002-000000000002",
+      "previous_status": null,
+      "new_status": "Submitted",
+      "remarks": "Report received.",
+      "created_at": "2026-12-06T07:10:00.000Z"
+    },
+    {
+      "id": "00000000-0000-4000-8004-000000000061",
+      "complaint_id": "00000000-0000-4000-8003-000000000006",
+      "updated_by": "00000000-0000-4000-8002-000000000001",
+      "previous_status": "Submitted",
+      "new_status": "Under Review",
+      "remarks": "Leak and slip risk reviewed.",
+      "created_at": "2026-12-06T08:10:00.000Z"
+    },
+    {
+      "id": "00000000-0000-4000-8004-000000000062",
+      "complaint_id": "00000000-0000-4000-8003-000000000006",
+      "updated_by": "00000000-0000-4000-8002-000000000001",
+      "previous_status": "Under Review",
+      "new_status": "Assigned",
+      "remarks": "Dispatched to plumbing crew.",
+      "created_at": "2026-12-06T09:10:00.000Z"
+    },
+    {
+      "id": "00000000-0000-4000-8004-000000000063",
+      "complaint_id": "00000000-0000-4000-8003-000000000006",
+      "updated_by": "00000000-0000-4000-8002-000000000004",
+      "previous_status": "Assigned",
+      "new_status": "In Progress",
+      "remarks": "Supply isolated. Replacement joint is on site.",
+      "created_at": "2026-12-06T10:10:00.000Z"
+    },
+    {
+      "id": "00000000-0000-4000-8004-000000000050",
+      "complaint_id": "00000000-0000-4000-8003-000000000005",
+      "updated_by": "00000000-0000-4000-8002-000000000003",
+      "previous_status": null,
+      "new_status": "Submitted",
+      "remarks": "Report received.",
+      "created_at": "2026-12-05T07:13:00.000Z"
+    },
+    {
+      "id": "00000000-0000-4000-8004-000000000051",
+      "complaint_id": "00000000-0000-4000-8003-000000000005",
+      "updated_by": "00000000-0000-4000-8002-000000000001",
+      "previous_status": "Submitted",
+      "new_status": "Under Review",
+      "remarks": "Night access risk confirmed.",
+      "created_at": "2026-12-05T08:13:00.000Z"
+    },
+    {
+      "id": "00000000-0000-4000-8004-000000000052",
+      "complaint_id": "00000000-0000-4000-8003-000000000005",
+      "updated_by": "00000000-0000-4000-8002-000000000001",
+      "previous_status": "Under Review",
+      "new_status": "Assigned",
+      "remarks": "Assigned to the campus lighting team.",
+      "created_at": "2026-12-05T09:13:00.000Z"
+    },
+    {
+      "id": "00000000-0000-4000-8004-000000000040",
+      "complaint_id": "00000000-0000-4000-8003-000000000004",
+      "updated_by": "00000000-0000-4000-8002-000000000002",
+      "previous_status": null,
+      "new_status": "Submitted",
+      "remarks": "Report received.",
+      "created_at": "2026-12-04T07:16:00.000Z"
+    },
+    {
+      "id": "00000000-0000-4000-8004-000000000041",
+      "complaint_id": "00000000-0000-4000-8003-000000000004",
+      "updated_by": "00000000-0000-4000-8002-000000000001",
+      "previous_status": "Submitted",
+      "new_status": "Under Review",
+      "remarks": "Checking the collection schedule with dining services.",
+      "created_at": "2026-12-04T08:16:00.000Z"
+    },
+    {
+      "id": "00000000-0000-4000-8004-000000000030",
+      "complaint_id": "00000000-0000-4000-8003-000000000003",
+      "updated_by": "00000000-0000-4000-8002-000000000003",
+      "previous_status": null,
+      "new_status": "Submitted",
+      "remarks": "Report received.",
+      "created_at": "2026-12-03T07:19:00.000Z"
+    },
+    {
+      "id": "00000000-0000-4000-8004-000000000020",
+      "complaint_id": "00000000-0000-4000-8003-000000000002",
+      "updated_by": "00000000-0000-4000-8002-000000000002",
+      "previous_status": null,
+      "new_status": "Submitted",
+      "remarks": "Report received.",
+      "created_at": "2026-12-02T07:22:00.000Z"
+    },
+    {
+      "id": "00000000-0000-4000-8004-000000000021",
+      "complaint_id": "00000000-0000-4000-8003-000000000002",
+      "updated_by": "00000000-0000-4000-8002-000000000001",
+      "previous_status": "Submitted",
+      "new_status": "Under Review",
+      "remarks": "Drainage issue confirmed.",
+      "created_at": "2026-12-02T08:22:00.000Z"
+    },
+    {
+      "id": "00000000-0000-4000-8004-000000000022",
+      "complaint_id": "00000000-0000-4000-8003-000000000002",
+      "updated_by": "00000000-0000-4000-8002-000000000001",
+      "previous_status": "Under Review",
+      "new_status": "Assigned",
+      "remarks": "Assigned to drainage crew.",
+      "created_at": "2026-12-02T09:22:00.000Z"
+    },
+    {
+      "id": "00000000-0000-4000-8004-000000000023",
+      "complaint_id": "00000000-0000-4000-8003-000000000002",
+      "updated_by": "00000000-0000-4000-8002-000000000004",
+      "previous_status": "Assigned",
+      "new_status": "In Progress",
+      "remarks": "Grate lifted and silt removed.",
+      "created_at": "2026-12-02T10:22:00.000Z"
+    },
+    {
+      "id": "00000000-0000-4000-8004-000000000024",
+      "complaint_id": "00000000-0000-4000-8003-000000000002",
+      "updated_by": "00000000-0000-4000-8002-000000000004",
+      "previous_status": "In Progress",
+      "new_status": "Resolution Submitted",
+      "remarks": "Flow test complete. Inspection record submitted.",
+      "created_at": "2026-12-02T11:22:00.000Z"
+    },
+    {
+      "id": "00000000-0000-4000-8004-000000000010",
+      "complaint_id": "00000000-0000-4000-8003-000000000001",
+      "updated_by": "00000000-0000-4000-8002-000000000003",
+      "previous_status": null,
+      "new_status": "Submitted",
+      "remarks": "Report received.",
+      "created_at": "2026-12-01T07:25:00.000Z"
+    },
+    {
+      "id": "00000000-0000-4000-8004-000000000011",
+      "complaint_id": "00000000-0000-4000-8003-000000000001",
+      "updated_by": "00000000-0000-4000-8002-000000000001",
+      "previous_status": "Submitted",
+      "new_status": "Under Review",
+      "remarks": "Electrical inspection approved.",
+      "created_at": "2026-12-01T08:25:00.000Z"
+    },
+    {
+      "id": "00000000-0000-4000-8004-000000000012",
+      "complaint_id": "00000000-0000-4000-8003-000000000001",
+      "updated_by": "00000000-0000-4000-8002-000000000001",
+      "previous_status": "Under Review",
+      "new_status": "Assigned",
+      "remarks": "Electrician assigned.",
+      "created_at": "2026-12-01T09:25:00.000Z"
+    },
+    {
+      "id": "00000000-0000-4000-8004-000000000013",
+      "complaint_id": "00000000-0000-4000-8003-000000000001",
+      "updated_by": "00000000-0000-4000-8002-000000000006",
+      "previous_status": "Assigned",
+      "new_status": "In Progress",
+      "remarks": "Switch isolated for replacement.",
+      "created_at": "2026-12-01T10:25:00.000Z"
+    },
+    {
+      "id": "00000000-0000-4000-8004-000000000014",
+      "complaint_id": "00000000-0000-4000-8003-000000000001",
+      "updated_by": "00000000-0000-4000-8002-000000000006",
+      "previous_status": "In Progress",
+      "new_status": "Resolution Submitted",
+      "remarks": "New switch installed and tested.",
+      "created_at": "2026-12-01T11:25:00.000Z"
+    },
+    {
+      "id": "00000000-0000-4000-8004-000000000015",
+      "complaint_id": "00000000-0000-4000-8003-000000000001",
+      "updated_by": "00000000-0000-4000-8002-000000000001",
+      "previous_status": "Resolution Submitted",
+      "new_status": "Resolved",
+      "remarks": "Inspection record verified. Room returned to service.",
+      "created_at": "2026-12-01T12:25:00.000Z"
+    }
+  ],
+  "complaint_evidence": [
+    {
+      "id": "00000000-0000-4000-8005-000000000002",
+      "complaint_id": "00000000-0000-4000-8003-000000000002",
+      "uploaded_by": "00000000-0000-4000-8002-000000000004",
+      "evidence_type": "Resolution",
+      "file_url": "/evidence/drainage-test.txt",
+      "description": "Courtyard drainage flow test",
+      "created_at": "2026-12-02T11:22:00.000Z"
+    },
+    {
+      "id": "00000000-0000-4000-8005-000000000001",
+      "complaint_id": "00000000-0000-4000-8003-000000000001",
+      "uploaded_by": "00000000-0000-4000-8002-000000000006",
+      "evidence_type": "Resolution",
+      "file_url": "/evidence/electrical-test.txt",
+      "description": "Seminar room electrical inspection",
+      "created_at": "2026-12-01T11:25:00.000Z"
+    }
+  ]
+}
