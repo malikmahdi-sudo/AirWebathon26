@@ -3,6 +3,7 @@ import { Clock3, MapPin, X } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { EvidencePreview } from './EvidencePreview'
 import { ReviewPanel } from '../pages/admin/ReviewPanel'
+import { FieldWork } from '../pages/organization/FieldWork'
 import { approvedEvidence } from '../utils/citizenIntake'
 
 export const dateLabel = value => new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', timeZone: 'UTC' }).format(new Date(value))
@@ -31,8 +32,9 @@ export function ComplaintInspector({ record, close }) {
       <dl><dt>Assigned team</dt><dd>{assigned?.name || 'Awaiting assignment'}</dd><dt>Current status</dt><dd>{record.status}</dd></dl>
       {files.filter(file => !(profile.role === 'admin' && record.status === 'Resolution Submitted' && file.evidence_type === 'Resolution')).map(file => <EvidencePreview key={file.id} file={file} approved={file.evidence_type === 'Resolution' && approvedEvidence(file, record, data.complaint_updates, data.profiles)}/>)}
       {profile.role === 'admin' && <ReviewPanel key={record.id} record={record}/>}
+      {profile.role === 'organization' && <FieldWork record={record}/>}
       <h3><Clock3 size={15}/>Status timeline</h3><Timeline detailed updates={data.complaint_updates.filter(row => row.complaint_id === record.id)} profiles={data.profiles}/>
-      {profile.role !== 'citizen' && <form onSubmit={save}><label htmlFor="note">Progress note</label><textarea id="note" value={note} maxLength={1000} required onChange={e => setNote(e.target.value)}/><button className="primary" disabled={busy || !note.trim()}>Save note</button><small role="status">{feedback}</small></form>}
+      {profile.role === 'admin' && <form onSubmit={save}><label htmlFor="note">Progress note</label><textarea id="note" value={note} maxLength={1000} required onChange={e => setNote(e.target.value)}/><button className="primary" disabled={busy || !note.trim()}>Save note</button><small role="status">{feedback}</small></form>}
     </div>
   </aside>
 }

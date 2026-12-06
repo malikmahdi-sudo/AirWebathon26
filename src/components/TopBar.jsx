@@ -8,7 +8,7 @@ export function TopBar({ title, openNav, clearSelection }) {
   const dialog = useRef(null)
   const [message, setMessage] = useState('')
   useEffect(() => { if (message) { const timer = setTimeout(() => setMessage(''), 3500); return () => clearTimeout(timer) } }, [message])
-  function choose(id) { clearSelection(); switchProfile(id) }
+  function choose(id) { clearSelection(profiles.find(p => p.id === id)?.role); switchProfile(id) }
   async function reset() {
     try {
       await resetDemoData()
@@ -23,8 +23,8 @@ export function TopBar({ title, openNav, clearSelection }) {
     <div className="top-controls">
       <label className="select-box"><Users size={15}/><select aria-label="Role Switcher" disabled={busy} value={profile.role} onChange={e => choose(profiles.find(p => p.role === e.target.value).id)}>
         {Object.entries(roleLabels).map(([value, name]) => <option key={value} value={value}>{name}</option>)}</select></label>
-      {profile.role === 'organization' && <select aria-label="Organization account" disabled={busy} value={profile.id} onChange={e => choose(e.target.value)}>
-        {profiles.filter(p => p.role === 'organization').map(p => <option key={p.id} value={p.id}>{data.organizations.find(org => org.id === p.organization_id)?.name || p.full_name}</option>)}</select>}
+      {profile.role === 'organization' && <label className="organization-selector">Field account<select aria-label="Organization account" disabled={busy} value={profile.id} onChange={e => choose(e.target.value)}>
+        {profiles.filter(p => p.role === 'organization').map(p => <option key={p.id} value={p.id}>{data.organizations.find(org => org.id === p.organization_id)?.name || p.full_name}</option>)}</select></label>}
       {profile.role === 'citizen' && <select aria-label="Requester account" disabled={busy} value={profile.id} onChange={e => choose(e.target.value)}>
         {profiles.filter(p => p.role === 'citizen').map(p => <option key={p.id} value={p.id}>{p.full_name}</option>)}</select>}
       <button className="reset" aria-label="Reset Demo Data" disabled={busy || !['live','local'].includes(mode)} onClick={() => dialog.current.showModal()}><RotateCcw size={15}/><span>Reset Demo Data</span></button>

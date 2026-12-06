@@ -11,3 +11,7 @@ Role and organization selectors switch among fictional accounts. **Reset Demo Da
 After the base schema, apply [the Citizen intake migration](supabase/migrations/202612060001_citizen_intake.sql) in the SQL Editor. It adds the atomic submission RPC and limits requester previews to evidence from an approved repair. The rule-based triage preview runs locally and matches the workspace's active departments. A submission stores the recommendation separately from the administrator's assignment.
 
 Next, apply [the Operations Admin migration](supabase/migrations/202612060002_operations_admin.sql) for live triage decisions, verification and department management. Active workload excludes resolved and rejected complaints. Resolution rate is the percentage of all complaints verified as resolved.
+
+Apply [the field workflow and public board migration](supabase/migrations/202612060003_field_and_public.sql) for scoped work updates, evidence submission and the six-field Community Issues projection. For additional published records, an operator sets reviewed `public_location` and `public_summary` text and enables `is_public` in the database. The landing page is at `/`, the public board at `/community-issues`, and the three demo entry points at `/portal/citizen`, `/portal/admin` and `/portal/organization`.
+
+The landing page uses a locally bundled [campus photograph from Unsplash](https://images.unsplash.com/photo-1562774053-701939374585).

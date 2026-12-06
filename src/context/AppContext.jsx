@@ -4,6 +4,7 @@ import { demoRpc, fallbackReason, isSupabaseConfigured } from '../lib/supabase'
 import { aiTriage } from '../utils/aiTriage'
 import { appendSubmission } from '../utils/citizenIntake'
 import { applyReview, applyDepartment } from '../utils/adminWorkflow'
+import { applyFieldUpdate } from '../utils/fieldWorkflow'
 
 const AppContext = createContext(null)
 const datasetKey = 'resolveai.demo.v1'
@@ -21,9 +22,16 @@ function readLocal() {
   return createDemoData()
 }
 
-export function AppProvider({ children }) {
+export function AppProvider({ children, entryRole }) {
   const [identity, setIdentity] = useState(() => readIdentity() || defaultProfileId)
-  const profile = demoProfiles.find(row => row.id === identity) || demoProfiles[0]
+  const saved = demoProfiles.find(row => row.id === identity) || demoProfiles[0]
+  const profile = entryRole && saved.role !== entryRole ? demoProfiles.find(p => p.role === entryRole) : saved
+  useEffect(() => {
+    if (profile.id !== identity) {
+      setIdentity(profile.id)
+      try { localStorage.setItem(identityKey, profile.id) } catch { /* In-memory session is available. */ }
+    }
+  }, [profile.id, identity])
   const [snapshot, setSnapshot] = useState(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -99,6 +107,7 @@ export function AppProvider({ children }) {
         else save()
       }
     } catch (failure) {
+      if (name === 'field_update' && failure.code === 'PGRST202') throw new Error('Apply the field workflow migration in Supabase to enable field updates.')
       if (name.startsWith('admin_') && failure.code === 'PGRST202') {
         throw new Error('Apply the Operations Admin migration in Supabase to enable this action.')
       }
@@ -131,6 +140,10 @@ export function AppProvider({ children }) {
     })
   }
   const resetDemoData = () => mutate('reset', {}, createDemoData)
+  function fieldUpdate(record, action, remarks, photo) {
+    const args = { actor_id:profile.id, record_id:record.id, expected_updated_at:record.updated_at, action, remarks, photo }
+    return mutate('field_update', args, next => applyFieldUpdate(next, profile, args))
+  }
   function reviewComplaint(record, decision) {
     return mutate('admin_review', { actor_id: profile.id, record_id: record.id, expected_updated_at: record.updated_at, decision },
       next => applyReview(next, profile, record, decision))
@@ -150,7 +163,7 @@ export function AppProvider({ children }) {
     return id
   }
   return <AppContext.Provider value={{ data, profile, profiles: demoProfiles, mode, reason: current?.reason,
-    busy, error, switchProfile, addNote, submitComplaint, reviewComplaint, manageDepartment, resetDemoData, reload }}>{children}</AppContext.Provider>
+    busy, error, switchProfile, addNote, fieldUpdate, submitComplaint, reviewComplaint, manageDepartment, resetDemoData, reload }}>{children}</AppContext.Provider>
 }
 
 export const useApp = () => useContext(AppContext)

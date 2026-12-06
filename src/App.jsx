@@ -11,7 +11,7 @@ import { Organizations } from './pages/admin/Organizations'
 import { priorities } from './utils/adminWorkflow'
 
 const statusNames = ['Submitted','Under Review','Assigned','In Progress','Resolution Submitted','Resolved','Rejected','Needs More Information']
-const pageNames = { '/': 'Overview', '/queue': 'Complaint queue', '/activity': 'Activity log', '/organizations': 'Organizations' }
+const pageNames = { '/queue': 'Complaint queue', '/activity': 'Activity log', '/organizations': 'Organizations' }
 function Badge({ status }) {
   const tone = status === 'Resolved' ? 'resolved' : ['In Progress','Resolution Submitted'].includes(status) ? 'progress' : ['Rejected','Needs More Information'].includes(status) ? 'urgent' : 'neutral'
   return <span className={'badge ' + tone}><i/>{status}</span>
@@ -74,13 +74,15 @@ function Workspace() {
   const citizenPages = { '/queue': 'My complaints', '/submit': 'Submit complaint' }
   const admin = profile.role === 'admin'
   const adminPages = { '/queue':'All complaints', '/verification':'Resolution verification', '/analytics':'Analytics' }
-  const title = (admin && adminPages[pathname]) || (profile.role === 'citizen' && citizenPages[pathname]) || pageNames[pathname]
-  if (!title || (pathname === '/organizations' && profile.role !== 'admin')) return <Navigate to="/" replace/>
-  const overview = pathname === '/'
+  const fieldPages = { '/queue':'Assigned complaints', '/activity':'Work history', '/organization-profile':'Organization profile' }
+  const team = data.organizations.find(o=>o.id===profile.organization_id)
+  const overview = pathname === '/portal/' + profile.role
+  const title = overview ? 'Overview' : (admin && adminPages[pathname]) || (profile.role === 'citizen' && citizenPages[pathname]) || (profile.role === 'organization' && fieldPages[pathname]) || pageNames[pathname]
+  if (!title || (pathname === '/organizations' && profile.role !== 'admin')) return <Navigate to={'/portal/'+profile.role} replace/>
   const latest = [...data.complaint_updates].sort((a,b) => Date.parse(b.created_at) - Date.parse(a.created_at))
   return <div className="shell">
     <Sidebar open={menu} close={() => setMenu(false)}/>
-    <div className="workarea"><TopBar title={title} openNav={() => setMenu(true)} clearSelection={() => navigate(pathname === '/organizations' ? '/' : pathname, { replace: true })}/>
+    <div className="workarea"><TopBar title={title} openNav={() => setMenu(true)} clearSelection={role => navigate(overview || (role && role !== profile.role) ? '/portal/' + (role || profile.role) : pathname, { replace: true })}/>
       <main><div className="page-heading"><div><div className="eyebrow"><span/> NORTHGATE CAMPUS</div><h1>{overview ? (profile.role === 'admin' ? 'Operations overview' : profile.role === 'citizen' ? 'Requester overview' : 'Field overview') : title}</h1></div>
         <span className="source" title={reason || mode}>{mode === 'live' ? <Database size={14}/> : <HardDrive size={14}/>}
           {({live:'Supabase demo', local:'Local demo', loading:'Connecting…', error:'Connection error'})[mode]}</span></div>
@@ -89,6 +91,7 @@ function Workspace() {
         {admin && (overview || pathname === '/analytics') && <AdminMetrics records={records}/>}
         {overview && !admin && <Metrics records={records}/>}
         {pathname === '/submit' && <SubmitComplaint/>}
+        {pathname === '/organization-profile' && team && <section className="panel"><div className="panel-heading"><h2>{team.name}</h2></div><div className="details"><p>{team.description}</p><dl><dt>Service category</dt><dd>{team.category}</dd><dt>Contact email</dt><dd>{team.contact_email}</dd><dt>Account</dt><dd>{profile.full_name}</dd><dt>Available for new assignments</dt><dd>{team.is_active ? 'Yes' : 'No'}</dd></dl></div></section>}
         {verified && <p role="status" className="verification-result"><Link to={'/queue?record=' + verified.id}>{verified.reference_number}</Link> · {verified.status === 'Resolved' ? 'Resolution approved' : 'Returned for further work'}</p>}
         {(overview || pathname === '/queue' || verification) && <div className={'queue-layout' + (selected ? ' inspecting' : '')}>
           <Queue key={pathname} overview={overview} records={queued} verification={verification} selected={selected?.id} choose={id => setParams({record:id})}/>
